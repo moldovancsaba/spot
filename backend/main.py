@@ -134,6 +134,7 @@ def _ensure_run_is_not_broken_for_resume(*, run_id: str, action: str) -> dict | 
 
 @app.get("/api/health")
 def api_health():
+    """Liveness probe for the app shell and the contract suite; returns service + version identity."""
     return {
         "ok": True,
         "status": "online",
@@ -149,6 +150,7 @@ def api_health():
 
 @app.get("/auth/config")
 def auth_config():
+    """Public auth configuration (auth enabled, taxonomies, policies) for the login screen."""
     return {
         "auth_enabled": auth_enabled(),
         "allowed_roles": sorted(ALLOWED_ROLES),
@@ -158,6 +160,7 @@ def auth_config():
 
 @app.get("/auth/session")
 def auth_session(request: Request):
+    """The current authenticated session, or an empty session when no cookie is present."""
     session = session_payload(request)
     return {
         "auth_enabled": auth_enabled(),
@@ -168,6 +171,7 @@ def auth_session(request: Request):
 
 @app.post("/auth/login")
 def auth_login(response: Response, payload: dict | None = Body(default=None)):
+    """Authenticates the operator with the local access code and issues the session cookie."""
     payload = payload or {}
     if not auth_enabled():
         return {
@@ -200,6 +204,7 @@ def auth_login(response: Response, payload: dict | None = Body(default=None)):
 
 @app.post("/auth/logout")
 def auth_logout(request: Request, response: Response):
+    """Destroys the session cookie; the operator must re-authenticate for governed actions."""
     delete_session(request.cookies.get(SESSION_COOKIE))
     response.delete_cookie(SESSION_COOKIE)
     return {"auth_enabled": auth_enabled(), "authenticated": False}
@@ -228,6 +233,7 @@ def _resolve_input_path_from_payload(payload: dict) -> str:
 
 @app.get("/runs/{run_id}")
 def get_run(run_id: str, request: Request):
+    """Deletes a run and its artifacts (destructive; action-logged)."""
     require_permission(request, "view")
     run = resolve_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if run:
@@ -240,6 +246,7 @@ def get_run(run_id: str, request: Request):
 
 @app.get("/runs")
 def list_runs(request: Request):
+    """All known runs with their resolved records, newest first."""
     require_permission(request, "view")
     records = list_run_records(runs_dir=RUNS_DIR)
     if records:
@@ -270,12 +277,14 @@ def list_runs(request: Request):
 
 @app.get("/runs/recovery-candidates/list")
 def get_recovery_candidates(request: Request):
+    """Runs the recovery preconditions scan reports as candidates (broken reasons included)."""
     require_permission(request, "view")
     return {"runs": list_recovery_candidates(runs_dir=RUNS_DIR)}
 
 
 @app.get("/runs/{run_id}/state")
 def get_run_state(run_id: str, request: Request):
+    """The current run state only (PENDING/VALIDATING/PROCESSING/INTERRUPTED/...)."""
     require_permission(request, "view")
     run = resolve_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if not run:
@@ -285,6 +294,7 @@ def get_run_state(run_id: str, request: Request):
 
 @app.get("/runs/{run_id}/detail")
 def get_run_detail(run_id: str, request: Request):
+    """Full run detail for the workspace: record, SLA, acceptance criteria, escalations."""
     require_permission(request, "view")
     detail = build_run_detail(runs_dir=RUNS_DIR, run_id=run_id)
     if not detail:
@@ -301,6 +311,7 @@ def list_review_rows(
     sort_by: str = Query(default="priority", description="priority, row_index, category, confidence or review_state"),
     sort_order: str = Query(default="asc"),
 ):
+    """The review queue: rows whose flags require human review, with filters."""
     require_permission(request, "view")
     queue = build_review_queue(
         runs_dir=RUNS_DIR,
@@ -317,6 +328,7 @@ def list_review_rows(
 
 @app.get("/runs/{run_id}/review-rows/{row_index}")
 def get_review_row(run_id: str, row_index: int, request: Request):
+    """Records a human review decision (confirm/override) for one row."""
     require_permission(request, "view")
     detail = build_row_inspector(runs_dir=RUNS_DIR, run_id=run_id, row_index=row_index)
     if not detail:
@@ -328,6 +340,7 @@ def get_review_row(run_id: str, row_index: int, request: Request):
 
 @app.post("/runs/{run_id}/review-rows/{row_index}")
 def update_review_row(run_id: str, row_index: int, request: Request, payload: dict | None = Body(default=None)):
+    """Records a human review decision (confirm/override) for one row."""
     session = require_permission(request, "review")
     payload = payload or {}
     state = sync_review_rows_from_output(runs_dir=RUNS_DIR, run_id=run_id)
@@ -351,6 +364,7 @@ def update_review_row(run_id: str, row_index: int, request: Request, payload: di
 
 @app.get("/runs/{run_id}/cases")
 def list_cases(run_id: str, request: Request, offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=200), bucket: str = Query(default="all", pattern="^(all|waiting|follow_up|confirmed_threat|false_alarm|automatic|automatic_pending|reporting)$")):
+    """Escalated cases for the run (the review-queue subset escalated with priority)."""
     require_permission(request, "view")
     from backend.services.case_report_service import case_page
     if not read_run_record(runs_dir=RUNS_DIR, run_id=run_id):
@@ -360,6 +374,7 @@ def list_cases(run_id: str, request: Request, offset: int = Query(default=0, ge=
 
 @app.get("/runs/{run_id}/reports")
 def get_reports(run_id: str, request: Request):
+    """The generated report index for the run (automatic + threat reports)."""
     require_permission(request, "view")
     from backend.services.case_report_service import run_reports
     if not read_run_record(runs_dir=RUNS_DIR, run_id=run_id):
@@ -369,6 +384,7 @@ def get_reports(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/cases/{row_index}/decision")
 def save_case_decision(run_id: str, row_index: int, request: Request, payload: dict = Body(...)):
+    """Records the expert decision on an escalated case."""
     session = require_permission(request, "review")
     from backend.services.case_report_service import record_decision, CaseConflict
     try:
@@ -384,6 +400,7 @@ def save_case_decision(run_id: str, row_index: int, request: Request, payload: d
 
 @app.post("/runs/{run_id}/cases/{row_index}/report.pdf")
 def export_case_report(run_id: str, row_index: int, request: Request):
+    """Builds and returns the per-case threat report PDF."""
     session = require_permission(request, "export_threat_report")
     from backend.services.case_report_service import export_threat_pdf, CaseConflict
     try:
@@ -397,6 +414,7 @@ def export_case_report(run_id: str, row_index: int, request: Request):
 
 @app.get("/runs/{run_id}/automatic-reports/{report_id}.pdf")
 def download_ai_report(run_id: str,report_id: str,request: Request):
+    """Serves a generated automatic report PDF by id."""
     require_permission(request,"export_threat_report")
     from backend.services.automatic_report_service import download_automatic_report
     from backend.services.case_report_service import CaseConflict
@@ -409,6 +427,7 @@ def download_ai_report(run_id: str,report_id: str,request: Request):
 
 @app.post("/runs/{run_id}/cases/{row_index}/automatic-report.pdf")
 def generate_ai_report(run_id: str,row_index: int,request: Request):
+    """Generates (or regenerates) the automatic report PDF for one case row."""
     require_permission(request,"export_threat_report")
     from backend.services.ops_db_service import _connect
     from backend.services.automatic_report_service import refresh_automatic_report,download_automatic_report
@@ -425,6 +444,7 @@ def generate_ai_report(run_id: str,row_index: int,request: Request):
 
 @app.get("/runs/{run_id}/threat-reports/{report_id}.pdf")
 def download_threat_report(run_id: str, report_id: str, request: Request):
+    """Serves a generated threat report PDF by id."""
     require_permission(request, "export_threat_report")
     from backend.services.case_report_service import existing_threat_pdf, CaseConflict
     try:
@@ -438,6 +458,7 @@ def download_threat_report(run_id: str, report_id: str, request: Request):
 
 @app.get("/runs/{run_id}/actions")
 def get_run_actions(run_id: str, request: Request):
+    """The audit action log for the run (governed, append-only)."""
     require_permission(request, "view")
     if not (RUNS_DIR / run_id).exists():
         raise HTTPException(status_code=404, detail="run not found")
@@ -446,6 +467,7 @@ def get_run_actions(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/signoff")
 def run_signoff(run_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Records the operator sign-off that locks the run against further changes."""
     session = require_permission(request, "signoff")
     record = refresh_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if not record:
@@ -481,6 +503,7 @@ def run_signoff(run_id: str, request: Request, payload: dict | None = Body(defau
 
 @app.get("/runs/{run_id}/artifacts")
 def get_run_artifacts(run_id: str, request: Request):
+    """The artifact index (workbooks, reports, evidence bundles) for the run."""
     require_permission(request, "view")
     center = build_artifact_center(runs_dir=RUNS_DIR, run_id=run_id)
     if not center:
@@ -490,6 +513,7 @@ def get_run_artifacts(run_id: str, request: Request):
 
 @app.get("/runs/{run_id}/events")
 def get_run_events(run_id: str, request: Request, limit: int = 200):
+    """The run event stream (lifecycle transitions and failures)."""
     require_permission(request, "view")
     from backend.services.ops_db_service import list_run_events
     events = list_run_events(runs_dir=RUNS_DIR, run_id=run_id, limit=limit)
@@ -498,6 +522,7 @@ def get_run_events(run_id: str, request: Request, limit: int = 200):
 
 @app.get("/runs/{run_id}/artifacts/download/{artifact_name}")
 def download_run_artifact(run_id: str, artifact_name: str, request: Request):
+    """Downloads one named run artifact."""
     require_permission(request, "download_artifact")
     center = build_artifact_center(runs_dir=RUNS_DIR, run_id=run_id)
     if not center:
@@ -513,12 +538,14 @@ def download_run_artifact(run_id: str, artifact_name: str, request: Request):
 
 @app.get("/uploads")
 def list_uploads(request: Request):
+    """All intake uploads with their validation summaries."""
     require_permission(request, "view")
     return list_upload_records(runs_dir=RUNS_DIR)
 
 
 @app.get("/uploads/{upload_id}")
 def get_upload(upload_id: str, request: Request):
+    """One intake upload with its row manifest and validation details."""
     require_permission(request, "view")
     record = read_upload_record(runs_dir=RUNS_DIR, upload_id=upload_id)
     if not record:
@@ -528,12 +555,14 @@ def get_upload(upload_id: str, request: Request):
 
 @app.get("/operations/overview")
 def operations_overview(request: Request):
+    """Cross-run operations overview for the workspace dashboard."""
     require_permission(request, "view")
     return build_operations_overview(runs_dir=RUNS_DIR)
 
 
 @app.post("/uploads/intake")
 async def upload_intake(request: Request):
+    """Accepts an .xlsx intake (any header format via alias mapping) and creates the upload."""
     require_permission(request, "upload")
     filename = (
         urllib.parse.unquote(request.query_params.get("filename", "")).strip()
@@ -776,11 +805,13 @@ def _native_supervisor_watchdog() -> None:
 
 @app.on_event("startup")
 def startup_auto_resume() -> None:
+    """At boot, heal runs that were left INTERRUPTED by the previous shutdown (auto-resume)."""
     startup_auto_resume_interrupted_runs()
 
 
 @app.on_event("startup")
 def startup_native_supervisor_watchdog() -> None:
+    """Watch the supervising app process; when it dies, suspend runs and shut the backend down."""
     global _SUPERVISOR_WATCHDOG_STARTED
     if SUPERVISOR_PID <= 0 or _SUPERVISOR_WATCHDOG_STARTED:
         return
@@ -828,6 +859,7 @@ def startup_learning_cycle_scheduler() -> None:
 
 @app.post("/learning/cycle/{run_id}")
 def post_learning_cycle(run_id: str, request: Request):
+    """Runs one learning cycle now: feedback summary, drift, training bundle export."""
     """Run one governed learning cycle for a run: feedback, drift, export, registry."""
     require_permission(request, "signoff")
     from backend.services.learning_cycle_service import run_learning_cycle
@@ -840,6 +872,7 @@ def post_learning_cycle(run_id: str, request: Request):
 
 @app.get("/learning/cycles/{run_id}")
 def get_learning_cycles(run_id: str, request: Request, limit: int = 50):
+    """The learning-cycle history for a run (proposals, approvals, verifications)."""
     require_permission(request, "view")
     from backend.services.learning_cycle_service import list_cycles
 
@@ -848,6 +881,7 @@ def get_learning_cycles(run_id: str, request: Request, limit: int = 50):
 
 @app.post("/classify/start/{run_id}")
 def classify_start(run_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Starts (or restarts) the classification run from the intake upload."""
     session = require_permission(request, "start_run")
     payload = payload or {}
     return _start_classify_run(run_id=run_id, payload=payload, actor=str(session.get("actor_name", "local-operator")))
@@ -1076,6 +1110,7 @@ def _start_classify_run(*, run_id: str, payload: dict, actor: str, resume_existi
 
 @app.post("/classify/pause/{run_id}")
 def classify_pause(run_id: str, request: Request):
+    """Pauses the run: workers are signalled and held without losing committed rows."""
     session = require_permission(request, "manage_run")
     control = _read_control(run_id)
     pid = _resolve_run_process_pid(run_id, control.get("pid") if control else None)
@@ -1094,6 +1129,7 @@ def classify_pause(run_id: str, request: Request):
 
 @app.post("/classify/resume/{run_id}")
 def classify_resume(run_id: str, request: Request):
+    """Resumes a paused run; workers continue from the checkpoint."""
     session = require_permission(request, "manage_run")
     control = _read_control(run_id)
     pid = _resolve_run_process_pid(run_id, control.get("pid") if control else None)
@@ -1112,6 +1148,7 @@ def classify_resume(run_id: str, request: Request):
 
 @app.post("/classify/stop/{run_id}")
 def classify_stop(run_id: str, request: Request):
+    """Stops the run deliberately (distinct from INTERRUPTED, so auto-resume leaves it)."""
     session = require_permission(request, "manage_run")
     control = _read_control(run_id)
     pid = _resolve_run_process_pid(run_id, control.get("pid") if control else None)
@@ -1135,11 +1172,13 @@ def classify_stop(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/cancel")
 def run_cancel(run_id: str, request: Request):
+    """Cancels a run that has not started processing yet."""
     return classify_stop(run_id=run_id, request=request)
 
 
 @app.post("/native/runtime/suspend")
 def native_runtime_suspend(request: Request):
+    """App-shell signal: suspend processing because the supervising app is going away."""
     session = require_permission(request, "manage_run")
     suspended = [
         _request_run_suspend(
@@ -1158,6 +1197,7 @@ def native_runtime_suspend(request: Request):
 
 @app.post("/runs/{run_id}/retry")
 def run_retry(run_id: str, request: Request):
+    """Retries a run whose previous attempt failed the recovery preconditions."""
     session = require_permission(request, "manage_run")
     record = refresh_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if not record:
@@ -1188,6 +1228,7 @@ def run_retry(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/recover")
 def run_recover(run_id: str, request: Request):
+    """Runs the recovery-preconditions scan and applies the repair where possible."""
     session = require_permission(request, "manage_run")
     record = refresh_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if not record:
@@ -1301,6 +1342,7 @@ def _heal_run_internal(*, run_id: str, actor: str) -> dict:
 
 @app.post("/runs/{run_id}/heal")
 def run_heal(run_id: str, request: Request):
+    """Reconciles segments, purges stale workers + orphaned classify children, restarts the run."""
     session = require_permission(request, "manage_run")
     actor = str(session.get("actor_name", "local-operator"))
     return _heal_run_internal(run_id=run_id, actor=actor)
@@ -1313,6 +1355,7 @@ def migrate_run_row_state(
     include_checkpoints: bool = Query(default=True),
     include_output: bool = Query(default=True),
 ):
+    """Migrates row state between the run and canonical stores (checkpoint/output)."""
     session = require_permission(request, "manage_run")
     summary = migrate_run_rows_to_canonical(
         runs_dir=RUNS_DIR,
@@ -1340,6 +1383,7 @@ def migrate_run_row_state(
 
 @app.delete("/runs/{run_id}")
 def delete_run(run_id: str, request: Request, purge_source: bool = Query(default=False)):
+    """Deletes a run and its artifacts (destructive; action-logged)."""
     require_permission(request, "manage_run")
     try:
         result = purge_run_state(runs_dir=RUNS_DIR, run_id=run_id, purge_source=purge_source)
@@ -1358,6 +1402,7 @@ def delete_run(run_id: str, request: Request, purge_source: bool = Query(default
 
 @app.get("/classify/status/{run_id}")
 def classify_status(run_id: str, request: Request):
+    """Live processing status for the workspace progress view."""
     require_permission(request, "view")
     record = resolve_run_record(runs_dir=RUNS_DIR, run_id=run_id)
     if record:
@@ -1416,6 +1461,7 @@ def classify_status(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/sla")
 def update_run_sla(run_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Reads the current SLA status and deadlines."""
     """Deck p.8: the daily rhythm - intake by 10:00, results by next business day 12:00."""
     require_permission(request, "manage_run")
     payload = payload or {}
@@ -1429,6 +1475,7 @@ def update_run_sla(run_id: str, request: Request, payload: dict | None = Body(de
 
 @app.get("/runs/{run_id}/sla")
 def get_run_sla(run_id: str, request: Request):
+    """Reads the current SLA status and deadlines."""
     require_permission(request, "view")
     status = run_sla_status(runs_dir=RUNS_DIR, run_id=run_id)
     if status is None:
@@ -1438,6 +1485,7 @@ def get_run_sla(run_id: str, request: Request):
 
 @app.post("/runs/{run_id}/review-rows/{row_index}/escalate")
 def escalate_review_row(run_id: str, row_index: int, request: Request, payload: dict | None = Body(default=None)):
+    """Escalates one review row with urgency and expected response time."""
     """Deck p.12: prepare a suspected criminal case. The system prepares; the TEV legal owner decides."""
     session = require_permission(request, "review")
     payload = payload or {}
@@ -1464,12 +1512,14 @@ def escalate_review_row(run_id: str, row_index: int, request: Request, payload: 
 
 @app.get("/runs/{run_id}/escalations")
 def list_escalations(run_id: str, request: Request):
+    """Lists the run's escalated cases with their deadlines."""
     require_permission(request, "view")
     return {"run_id": run_id, "escalations": list_case_escalations(runs_dir=RUNS_DIR, run_id=run_id)}
 
 
 @app.get("/runs/{run_id}/review-rows/{row_index}/trinity")
 def get_trinity_detail(run_id: str, row_index: int, request: Request):
+    """The full trinity trace for one row: lanes, proposals, re-votes, judge."""
     """The three proposals, justifications round and re-vote for one row (deck p.4)."""
     require_permission(request, "view")
     import json as _json
@@ -1494,6 +1544,7 @@ def get_trinity_detail(run_id: str, row_index: int, request: Request):
 
 @app.post("/runs/{run_id}/handover")
 def export_handover(run_id: str, request: Request):
+    """Builds the run handover bundle (evidence, queue, metrics) for review."""
     """Generate the closed-channel handover workbook (deck p.10) from canonical rows."""
     require_permission(request, "signoff")
     import importlib.util
@@ -1530,6 +1581,7 @@ def export_handover(run_id: str, request: Request):
 
 @app.post("/learning/cycles/{run_id}/{cycle_id}/approve")
 def approve_learning_cycle(run_id: str, cycle_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Approves a proposed learning-cycle pattern (the owner-only gate)."""
     """Deck p.9: every new pattern is decided by TEV; adoption requires before/after verification."""
     session = require_permission(request, "signoff")
     payload = payload or {}
@@ -1543,6 +1595,7 @@ def approve_learning_cycle(run_id: str, cycle_id: str, request: Request, payload
 
 @app.post("/learning/cycles/{run_id}/{cycle_id}/verify")
 def verify_learning_cycle(run_id: str, cycle_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Verifies an approved learning-cycle pattern against new evidence."""
     """Record the before/after measurement on the approved sample. No metrics, no adoption."""
     session = require_permission(request, "signoff")
     payload = payload or {}
@@ -1557,12 +1610,14 @@ def verify_learning_cycle(run_id: str, cycle_id: str, request: Request, payload:
 
 @app.get("/learning/approvals/{run_id}")
 def list_learning_approvals(run_id: str, request: Request):
+    """Lists learning-cycle approvals and verifications for a run."""
     require_permission(request, "view")
     return {"run_id": run_id, "approvals": list_approvals(runs_dir=RUNS_DIR, run_id=run_id)}
 
 
 @app.post("/runs/{run_id}/acceptance-criteria")
 def update_acceptance_criteria(run_id: str, request: Request, payload: dict | None = Body(default=None)):
+    """Reads the recorded acceptance criteria."""
     """Task 08: record the pre-launch false-flag and miss-rate thresholds for a locale."""
     require_permission(request, "signoff")
     payload = payload or {}
@@ -1575,6 +1630,7 @@ def update_acceptance_criteria(run_id: str, request: Request, payload: dict | No
 
 @app.get("/runs/{run_id}/acceptance-criteria")
 def get_acceptance_criteria(run_id: str, request: Request):
+    """Reads the recorded acceptance criteria."""
     require_permission(request, "view")
     return read_acceptance_criteria(runs_dir=RUNS_DIR, run_id=run_id)
 
