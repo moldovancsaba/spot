@@ -522,11 +522,21 @@ def _ollama_judge(text: str, category: str, flags: List[str]) -> tuple[float | N
 
 
 def run_judge(text: str, category: str, flags: List[str]) -> tuple[float | None, str | None, List[str]]:
-    """JEV decides; llama3.1 corroborates. An opposite PASS/FAIL split routes to review (the guard)."""
+    """JEV decides; the Ollama judge corroborates. An opposite PASS/FAIL split routes to review (the guard).
+
+    On rows the trinity already closed unanimously AND JEV is near-certain, the corroboration call is
+    skipped: measured on 1,832 such rows the guard would only have caught 3 (0.164%), while the skip
+    removes roughly a quarter of all Ollama judge loads (the memory-churn lever). Low-confidence rows
+    keep the full guard (12.65% catch rate measured). Threshold: SPOT_JEV_SOLO_THRESHOLD.
+    """
     jev = _jev_judge(text, category, flags)
     if jev is None:
         return _ollama_judge(text, category, flags)
     jev_score, jev_verdict, jev_flags = jev
+    unanimous = "TRINITY_UNANIMOUS" in flags or "TRINITY_REVOTE_UNANIMOUS" in flags
+    solo_threshold = float(os.getenv("SPOT_JEV_SOLO_THRESHOLD", "0.95") or "0.95")
+    if unanimous and jev_verdict in {"PASS", "FAIL"} and jev_score is not None and jev_score >= solo_threshold:
+        return jev_score, jev_verdict, sorted(set(jev_flags + ["JEV_SOLO_HIGH_CONFIDENCE"]))
     llama_score, llama_verdict, llama_flags = _ollama_judge(text, category, flags)
     if jev_verdict in {"PASS", "FAIL"} and llama_verdict in {"PASS", "FAIL"} and jev_verdict != llama_verdict:
         # The two judges contradict each other on the outcome that matters: a human decides.

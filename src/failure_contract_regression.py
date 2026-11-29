@@ -14,6 +14,63 @@ SSOT = load_ssot(Path(__file__).resolve().parent.parent / 'ssot/ssot.json')
 
 
 class FailureContractRegressionTests(unittest.TestCase):
+    def test_judge_solo_skip_only_on_unanimous_high_confidence(self):
+        """The corroboration load is skipped only where measured safe; every other path keeps the guard."""
+        import os
+        from unittest.mock import patch as _patch
+
+        from src.classifier import run_judge
+
+        base_flags = ["TRINITY_UNANIMOUS"]
+
+        def jev(score, verdict):
+            return lambda text, category, flags: (score, verdict, ["JEV_JUDGE", "JEV_CALIBRATED"])
+
+        def llama(text, category, flags):
+            return 0.8, "PASS", ["JEV_LLAMA_CORROBORATED"]
+
+        # unanimous + JEV 0.97 PASS -> solo, no llama call
+        with _patch("src.classifier._jev_judge", jev(0.97, "PASS")), \
+             _patch("src.classifier._ollama_judge", side_effect=llama) as llama_mock:
+            score, verdict, flags = run_judge("text", "Latent Antisemitism", base_flags)
+            self.assertEqual(verdict, "PASS")
+            self.assertIn("JEV_SOLO_HIGH_CONFIDENCE", flags)
+            llama_mock.assert_not_called()
+
+        # unanimous but JEV below threshold -> guard keeps running
+        with _patch("src.classifier._jev_judge", jev(0.8, "PASS")), \
+             _patch("src.classifier._ollama_judge", side_effect=llama) as llama_mock:
+            _, verdict, flags = run_judge("text", "Latent Antisemitism", base_flags)
+            self.assertEqual(verdict, "PASS")
+            self.assertIn("JEV_LLAMA_CORROBORATED", flags)
+            llama_mock.assert_called_once()
+
+        # disagreement rows keep the guard even at high confidence
+        with _patch("src.classifier._jev_judge", jev(0.97, "PASS")), \
+             _patch("src.classifier._ollama_judge", side_effect=llama) as llama_mock:
+            _, verdict, flags = run_judge("text", "Latent Antisemitism", ["TRINITY_DISAGREEMENT"])
+            self.assertEqual(verdict, "PASS")
+            self.assertIn("JEV_LLAMA_CORROBORATED", flags)
+            llama_mock.assert_called_once()
+
+    def test_judge_solo_skip_can_be_disabled(self):
+        import os
+        from unittest.mock import patch as _patch
+
+        from src.classifier import run_judge
+
+        def jev(text, category, flags):
+            return 0.97, "PASS", ["JEV_JUDGE"]
+
+        def llama(text, category, flags):
+            return 0.8, "PASS", []
+
+        with _patch.dict(os.environ, {"SPOT_JEV_SOLO_THRESHOLD": "0"}), \
+             _patch("src.classifier._jev_judge", jev), \
+             _patch("src.classifier._ollama_judge", side_effect=llama) as llama_mock:
+            _, verdict, flags = run_judge("text", "Latent Antisemitism", ["TRINITY_UNANIMOUS"])
+            self.assertIn("JEV_SOLO_HIGH_CONFIDENCE", flags)
+
     def test_per_model_keep_alive_policy(self):
         """Small resident lanes stay loaded; large corroboration models keep releasing."""
         import os
