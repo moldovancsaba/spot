@@ -1,3 +1,15 @@
+"""FastAPI backend for {spot}: intake, run lifecycle (start/pause/resume/heal), review queue, learning
+cycles, and the ops API consumed by the native app. The app shell supervises this process.
+
+Route handlers are thin: each requires a permission, refreshes the run record (TTL-cached), and calls a
+service. The lifecycle invariants live in the named helpers below:
+- startup_auto_resume_interrupted_runs: a reboot leaves runs INTERRUPTED; at startup the backend heals
+  them itself (SPOT_AUTO_RESUME_INTERRUPTED=1).
+- _heal_run_internal: reconcile segments, purge stale workers AND orphaned classify children, then
+  restart the run with resume_existing=True.
+- _learning_cycle_scheduler: background thread, first cycle delayed 5 minutes so post-boot recovery is
+  never slowed.
+"""
 from pathlib import Path
 import json
 import os

@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+"""Run orchestration: intake canonicalization, segment parallelization, per-row classification via
+classifier.classify_batch, canonical commit of every row, and the review/failure policy integration.
+The FastAPI backend and the segment worker both drive this module; the CLI exposes it as `src.cli classify`.
+"""
+
 import hashlib
 import json
 import shutil
@@ -610,6 +615,9 @@ def run_classification(
     canonical_attempt_id: str | None = None,
     canonical_segment_id: str | None = None,
 ) -> None:
+    """Drive a classification run: intake, parallel segment workers, per-row canonical commits,
+    progress artifacts, and the review-policy integration used by both the backend and the CLI.
+    """
     run_dir = runs_dir / run_id
     started_at = _now_iso()
     completed_at: str | None = None

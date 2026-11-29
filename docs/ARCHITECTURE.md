@@ -1,124 +1,94 @@
 # {spot} Architecture
 
-`{spot}` stands for `Smart Platform for Observing Threats`.
+Local, deterministic, auditable antisemitism classification with three-lane verification, a trained
+judge, and continuous gated learning. Workspace `0.5.3`, taxonomy `taxonomy-v0.3`.
 
-Current workspace implementation: `0.5.2`
-Pipeline version: `mvp-0.5.2`
-SSOT version: `0.4`
+## Components and supervision
 
-## System Boundary
+| Component | What it is | Supervisor |
+|---|---|---|
+| `spot.app` (SwiftUI) | operator workspace; owns the backend process | macOS login item + `com.spot.app` LaunchAgent |
+| Backend (`backend.main`) | FastAPI on 127.0.0.1:8765: intake, runs, review queue, healing, learning API | spot.app watchdog |
+| Segment workers (`segment_worker.py`) | parallel row processing; atomic segment claims; per-row canonical commits | backend `heal` + startup auto-resume |
+| Primary lane | Apertus-8B 4-bit + trained adapter via MLX, in-process per worker (~8 GB each) | worker process |
+| Verifier lane | qwen2.5:7b via Ollama (5-minute residency) | Ollama server |
+| Tertiary lane | gemma2:2b via Ollama (permanent residency) | Ollama server |
+| Ollama server | serves the two Ollama lanes + judge corroborator | `com.ollama.serve` (launchd, port guard) |
+| JEV decision service | local 0.6B judge adapter, `/v1/decide` on 127.0.0.1:8770 | `com.jev.decision-service` (launchd KeepAlive) |
+| Judge corroborator | llama3.1:8b reference judge (5-minute residency) | Ollama server |
+| Retrainer | 6-hourly feedback collection + LoRA training + gated promotion | `com.jev.retrain` (launchd) |
+| Swap watchdog | 15-minute memory-pressure log with process leaders | `com.spot.swapwatch` (launchd) |
+| Reboot cadence | 8-hourly windows 01:00/09:00/17:00 GMT | `com.spot.nightly-reboot` (LaunchDaemon) |
 
-{spot} is a local, deterministic `.xlsx` classification system.
-It processes text already present in Excel rows and produces governed Excel outputs plus audit artifacts.
+## Data flow (one row)
 
-The current product phase exposes a native macOS operator workspace over this runtime. That native shell does not change the system boundary: `{spot}` remains `.xlsx`-only, local-first, and auditable.
-The native workspace is implemented in SwiftUI and supervises the loopback FastAPI backend as a local runtime contract, not as a second product surface.
+```mermaid
+flowchart TD
+    A[Intake .xlsx, any header format] --> B[Canonical row: item_number + post_text + keywords + link]
+    B --> C[Primary lane: MLX 8B + adapter]
+    B --> D[Verifier: qwen2.5:7b]
+    B --> E[Tertiary: gemma2:2b]
+    C & D & E --> F{All three agree?}
+    F -- no --> G[Justification round; all lanes re-vote]
+    G --> H{Unanimous after re-vote?}
+    F -- yes --> H
+    H -- yes --> I[Closed: category fixed]
+    H -- no --> R1[REVIEW_REQUIRED]
+    I --> J[JEV judge: PASS / REVIEW / FAIL]
+    J -- unanimous and JEV>=0.95 --> K[JEV_SOLO_HIGH_CONFIDENCE]
+    J -- otherwise --> L[llama3.1 corroboration]
+    L -- opposite PASS/FAIL --> R2[JEV_JUDGE_DISAGREEMENT -> REVIEW_REQUIRED]
+    L -- agreement --> K
+    R1 & R2 --> M[Human review queue]
+    I & K --> N[QA audit sampling by strata]
+    N --> O[Ops SQLite: canonical row + trace + flags]
+    O --> P[JEV feedback builder -> 6h retrain -> gate]
+```
 
-## Main Components
+## The verification design
 
-- CLI entrypoint: [`src/cli.py`](/Users/Shared/Projects/spot/src/cli.py)
-- Classification pipeline: [`src/pipeline.py`](/Users/Shared/Projects/spot/src/pipeline.py)
-- Classifier + runtime adapters: [`src/classifier.py`](/Users/Shared/Projects/spot/src/classifier.py)
-- Lane defaults and model-spec parsing: [`src/lanes.py`](/Users/Shared/Projects/spot/src/lanes.py)
-- SSOT loader and validation: [`src/ssot_loader.py`](/Users/Shared/Projects/spot/src/ssot_loader.py)
-- Excel ingestion/output: [`src/excel_io.py`](/Users/Shared/Projects/spot/src/excel_io.py)
-- Evaluation runner: [`src/evaluation/evaluate.py`](/Users/Shared/Projects/spot/src/evaluation/evaluate.py)
-- Trinity/Train export seam: [`src/trinity_spot_bundle.py`](/Users/Shared/Projects/spot/src/trinity_spot_bundle.py)
-- Native app supervisor and operator workspace: [`app/macos/`](/Users/Shared/Projects/spot/app/macos)
-- Monitoring backend: [`backend/main.py`](/Users/Shared/Projects/spot/backend/main.py)
-- Run state projection and artifact helpers: [`backend/services/run_state_service.py`](/Users/Shared/Projects/spot/backend/services/run_state_service.py)
-- Local operations index: [`backend/services/ops_db_service.py`](/Users/Shared/Projects/spot/backend/services/ops_db_service.py)
-- Upload-backed segment worker: [`backend/segment_worker.py`](/Users/Shared/Projects/spot/backend/segment_worker.py)
+- **Trinity lanes are deliberately diverse** (one fine-tuned MLX model, two distinct Ollama families).
+  Unanimity closes a row; disagreement forces a justification round and then human review. The lanes
+  never agree "because they are the same model".
+- **The judge validates, it does not re-classify.** JEV answers one bounded question - "is the proposed
+  category supported?" - with a calibrated probability distribution over PASS/REVIEW/FAIL. The llama3.1
+  reference judge corroborates; an opposite PASS/FAIL split is always human review. On unanimous rows
+  with JEV >= 0.95 the corroboration is skipped (measured guard loss 0.164%); low-confidence and
+  disagreement rows always keep the full guard (measured catch 12.65%).
+- **Calibration** (`models/calibration/calibration-v1.json`): per-lane per-category measured precision
+  replaces the fixed 0.9 prior; `CALIBRATED_CONFIDENCE` marks rows whose confidence comes from the table.
+- **QA strata**: `AUDIT_STRATUM_UNANIMOUS` (rows closed by unanimity, sampled) and
+  `AUDIT_STRATUM_CLEARED`; the sampling rate keeps the miss rate measurable without queueing the corpus.
 
-## Canonical Persistence Model
+## Learning loop (aggressive, gated)
 
-The active runtime truth is split across governed files and the local operations database.
+Every unanimous row emits trinity-derived labels (PASS for the confirmed category, FAIL for a rotated
+synthetic proposal); every judge-disagreement row emits REVIEW. The 6-hourly retrainer caps machine
+records per class, trains a judge-only LoRA resumed from the active adapter, and gates it on a fixed
+human test split. Promotion requires judge gain with a category tolerance (-0.10); the swap is an atomic
+symlink + service restart, and the seconds of downtime fall back to the llama judge. History: 1
+promotion, 38 rejections. Training on the judge's own verdicts is forbidden (it collapsed the model once;
+the gate caught it).
 
-Indexed database entities:
-- `uploads`: accepted upload metadata and row counts
-- `upload_rows`: canonical accepted input rows with immutable source provenance
-- `runs`: indexed run snapshots used for dashboard and lifecycle summaries
-- `run_attempts`: explicit start/resume attempt history
-- `segments`: queue ownership and segment progress state
-- `run_rows`: canonical row-level classification and review truth
-- `feedback_items`: reviewer feedback evidence
-- `events`: upload/run lifecycle events
+## Failure model
 
-File-backed governed artifacts:
-- `run_record.json`: local run envelope and operator-facing metadata
-- `progress.json`: lifecycle progress emitted by active runtime processes
-- `processing_stats.json`: throughput and review-detection counters
-- `control.json`: local process-control state
-- `policy.json`, `integrity_report.json`, `artifact_manifest.json`, `logs.txt`, `output.xlsx`
+- **Rows are committed per row** to the ops SQLite; a crash loses at most the row in flight.
+- **Segment failure is isolated**; heal requeues only failed segments.
+- **Any judge failure falls back** to the llama judge; opposite verdicts become review.
+- **Memory ceiling is physical**: 2 workers max with an 8B primary (measured thrash at 3). The swap
+  watchdog records pressure; the 8-hourly reboot bounds the refill. More parallelism requires a smaller
+  primary - four small-model experiments measured below the bar and were rejected by the gate.
+- **Everything restarts after a reboot** (see [`RESTART_RUNBOOK.md`](RESTART_RUNBOOK.md)); the backend
+  heals INTERRUPTED runs at startup, the app auto-resumes, and stale classify children are purged on
+  heal.
 
-Read/write split:
-- explicit write flows use `refresh_run_record(...)`, migration commands, review updates, and queue mutation helpers
-- read-model surfaces use `resolve_run_record(...)` and canonical projections so GET endpoints do not rewrite run state as a side effect
+## Directory map
 
-## Data Flow
-
-1. Validate SSOT
-2. Validate workbook schema
-3. Read input rows
-4. Normalize text with drafter lane
-5. Classify with classifier lane
-6. Enforce taxonomy and fallback rules
-7. Apply review policy
-8. Write output workbook
-9. Persist canonical row truth, queue ownership, integrity, policy, progress, and logs
-10. Surface upload, run, review, and segment status through non-mutating backend read models consumed by the native macOS operator workspace
-
-## Runtime Paths
-
-Standard classification path:
-- `drafter -> classifier`
-
-Disagreement and evaluation path:
-- `drafter -> classifier -> judge`
-
-The `judge` is not invoked on every standard single-model row classification.
-
-## Agent Topology
-
-- `drafter`: normalization only
-- `classifier`: category authority
-- `judge`: disagreement scoring only
-
-No writer lane exists in {spot}.
-
-## Runtime Routing
-
-Primary runtime:
-- `ollama://gemma2:9b`
-
-Fallback / independent verifier:
-- `ollama://qwen2.5:7b`
-
-Configured legacy support runtimes (generative drafter unused):
-- `ollama://granite4:350m`
-- `ollama://gemma3:1b`
-- `ollama://llama3.2:1b`
-- `ollama://llama3.1:8b`
-- `ollama://gemma2:2b`
-
-## Security Controls
-
-- Ollama loopback-only by default
-- remote Ollama requires explicit override
-- API/UI loopback bind
-- deterministic settings pinned in code
-- no training loop on processed client data
-
-## Audit Controls
-
-Each run records:
-- resolved lane config
-- resolved model versions
-- prompt / taxonomy / SSOT / pipeline versions
-- run language and review mode
-- category and flag distributions
-- integrity validation result
-
-Independent automatic checks (SSOT 0.3): partial mode obtains two distinct classifier opinions and a third-model quality check. Automatic completion requires agreement, both classifier scores >=0.85, quality PASS >=0.85, valid structured responses, verified original source, and exact source evidence for positive claims. An automatic marker alone is insufficient. Context/format failures and disagreements remain human exceptions. Schema-constrained Ollama responses replace the unreliable primary MLX response path; Apertus remains available for comparison. The generative drafter configuration is legacy and unused; text preparation is deterministic. Model confidence is a self-reported score, not a measured accuracy probability.
-
-Automatic AI reporting (SSOT 0.4): under the approved any-positive rule, any current canonical, primary, independent, or structured-retry analysis assigning a positive antisemitism category at confidence >=0.30 routes directly to AI reports and generates a branded PDF. No human review or cross-model agreement is required for that reporting route; warnings, disagreement, failed quality checks and a negative final classification remain visible in the report. Confidence is the score for a category, not calibrated probability of harm. Only the closed antisemitism taxonomy is scored; generic harmful-content categories are not inferred. Reports are explicitly AI-generated and unconfirmed. Saved human decisions, including false alarms and follow-up decisions, take precedence and suppress automatic reports. Later analyses may supersede a report; all exported snapshots remain in audit history. Human-confirmed reports retain their separate confirmation and permission gates. The policy is snapshotted per run; new native runs inherit it automatically, and current runs require explicit activation/backfill.
+- `ssot/` - governed contract (SSOT.md + ssot.json)
+- `backend/` - FastAPI app, segment workers, ops DB service, run-state service, learning-cycle service
+- `src/` - classification (trinity + judge + guard), lanes, intake adapters, excel IO, models
+- `script/` - measurements (lanes, calibration, routing), training-set builders, ops automation
+  (reboot, swap watchdog, guards), contract suite
+- `models/` - calibration tables, adapter registry (`promotions.jsonl`)
+- `runs/` - run state, segments, evidence, logs
+- `app/macos/` - native shell, launcher, bundle scripts

@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+"""One parallel segment worker: atomically claims QUEUED segments, classifies rows via the pipeline,
+commits results to the canonical ops DB, and writes progress/processing-stats artifacts.
+
+- Claiming uses BEGIN IMMEDIATE so two workers never take the same segment.
+- Segment failure is isolated (recorded in failed_segments, processing continues).
+- _write_processing_stats computes the attempt-scoped average: the clock is per-attempt but the row
+  count is run-cumulative (rows survive heals), so the average divides only this attempt's rows.
+"""
+
 import argparse
 import json
 import os
@@ -453,6 +462,9 @@ def _handle_stop(signum, _frame) -> None:  # noqa: ANN001
 
 
 def main() -> int:
+    """Entry point for one worker process: claim segments until none remain, process rows through the
+    pipeline, write progress and attempt-scoped processing stats, and isolate segment failures.
+    """
     global CURRENT_CHILD
     args = _parser().parse_args()
     signal.signal(signal.SIGTERM, _handle_stop)

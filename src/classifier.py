@@ -1,5 +1,17 @@
 from __future__ import annotations
 
+"""Classification with three-lane verification (trinity), a trained JEV judge with a llama corroboration
+guard, per-model Ollama residency policy, and per-lane calibration.
+
+Module-level functions of note:
+- classify_row: run the primary lane for one row.
+- _adjudicate_trinity: compare the three lanes, run the justification round on disagreement, and close
+  the row on unanimity; disagreement is always REVIEW_REQUIRED.
+- run_judge: JEV decides, llama corroborates, opposite PASS/FAIL routes to review; unanimous rows with
+  JEV >= SPOT_JEV_SOLO_THRESHOLD skip the corroboration (measured guard loss 0.164%).
+- _ollama_keep_alive: per-model residency (small lanes stay loaded, large lanes release per call).
+"""
+
 import hashlib
 import json
 import math
@@ -1110,6 +1122,8 @@ def _apply_review_mode(result: ClassificationResult, ssot: SSOT, review_mode: st
 
 
 def classify_row(row: InputRow, ssot: SSOT, review_mode: str, model_name: str = "") -> ClassificationResult:
+    """Primary-lane classification of one row. In "trinity" mode this result is the primary proposal
+    that _adjudicate_trinity then compares against the verifier and tertiary lanes."""
     text = row.post_text.strip()
     primary_route = parse_model_spec(model_name, LANES.classifier_backend, LANES.classifier_model)
 
