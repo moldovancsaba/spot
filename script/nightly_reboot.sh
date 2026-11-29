@@ -9,8 +9,10 @@ if [[ "${1:-}" == "--force" ]]; then
   exit 0
 fi
 utc_hour=$(date -u +%H)
-if [[ "$utc_hour" == "01" ]]; then
-  echo "$(date -u +%FT%TZ) scheduled nightly reboot (01:00 GMT window)" >> "$LOG"
+# Reboot windows every 8 hours: 01:00, 09:00, 17:00 GMT (measured: swap refills
+# to ~20 GB within ~10 hours of processing, so an 8-hour cadence bounds it).
+if [[ " 01 09 17 " == *" $utc_hour "* ]]; then
+  echo "$(date -u +%FT%TZ) scheduled 8-hourly reboot (${utc_hour}:00 GMT window)" >> "$LOG"
   shutdown -r +1
 fi
 exit 0
