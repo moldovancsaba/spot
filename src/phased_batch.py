@@ -126,10 +126,24 @@ def classify_chunk_phased(
     # Deliberation in PER-MODEL phases so each Ollama model loads once for all re-votes it owes.
     if deliberation_indices:
         re_vote_slots: dict[tuple[int, str], dict] = {}
-        # Primary re-votes (in-process MLX).
+        # Minority-only re-vote rule (mirrors _adjudicate_trinity): only dissenting lanes justify; the
+        # agreeing majority stands. All-three-differ re-votes everyone. Un-re-voted lanes keep their
+        # ORIGINAL vote in the closing rule.
+        from collections import Counter as _Counter
+
+        re_vote_rows: dict[int, set[str]] = {}
+        for i in deliberation_indices:
+            lanes = per_row[i]["lanes"]
+            categories = [lane.category for lane in lanes]
+            majority, count = _Counter(categories).most_common(1)[0]
+            re_vote_rows[i] = (
+                {lane.resolved_model_version for lane in lanes if lane.category != majority}
+                if count >= 2 else {lane.resolved_model_version for lane in lanes}
+            )
+        # Primary re-votes (in-process MLX, shared service when configured).
         for i in deliberation_indices:
             lane = per_row[i]["lanes"][0]
-            if not lane.resolved_model_version:
+            if not lane.resolved_model_version or lane.resolved_model_version not in re_vote_rows[i]:
                 continue
             try:
                 re_vote = _classify_deliberation(_draft(rows[i], primaries[i]), ssot,
@@ -147,6 +161,8 @@ def classify_chunk_phased(
                 if len(lanes) < 2 or not lanes[1].resolved_model_version:
                     continue
                 lane = lanes[1]
+                if lane.resolved_model_version not in re_vote_rows[i]:
+                    continue
                 try:
                     re_vote = _classify_deliberation(
                         _draft(rows[i], primaries[i]), ssot, lane.resolved_model_version,
@@ -166,6 +182,8 @@ def classify_chunk_phased(
                 if len(lanes) < 3 or not lanes[2].resolved_model_version:
                     continue
                 lane = lanes[2]
+                if lane.resolved_model_version not in re_vote_rows[i]:
+                    continue
                 try:
                     re_vote = _classify_deliberation(_draft(rows[i], primaries[i]), ssot,
                                                      lane.resolved_model_version, per_row[i]["proposals"])
@@ -180,7 +198,10 @@ def classify_chunk_phased(
             entry = per_row[i]
             entry["re_votes"] = [re_vote_slots.get((i, lane.resolved_model_version))
                                  if lane.resolved_model_version else None for lane in entry["lanes"]]
-            revote_categories = [vote["category"] for vote in entry["re_votes"] if vote]
+            revote_categories = [
+                re_vote["category"] if re_vote else lane.category
+                for lane, re_vote in zip(entry["lanes"], entry["re_votes"])
+            ]
             if len(revote_categories) >= 3 and len(set(revote_categories)) == 1:
                 entry["flags"].append("TRINITY_REVOTE_UNANIMOUS")
                 entry["final_category"] = revote_categories[0]

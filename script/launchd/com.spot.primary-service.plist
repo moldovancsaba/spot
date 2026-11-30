@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.spot.primary-service</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/Shared/Projects/spot/.venv/bin/python</string>
+        <string>/Users/Shared/Projects/spot/src/primary_service.py</string>
+        <string>--model</string>
+        <string>mlx-community/Apertus-8B-Instruct-2509-4bit</string>
+        <string>--adapter</string>
+        <string>/Users/Shared/Models/spot-adapters/schema-20261112</string>
+        <string>--port</string>
+        <string>8771</string>
+    </array>
+    <key>WorkingDirectory</key><string>/Users/Shared/Projects/spot</string>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HF_HOME</key><string>/Users/Shared/Models/huggingface</string>
+        <key>HF_HUB_OFFLINE</key><string>1</string>
+        <key>SPOT_MLX_ADAPTER_PATH</key><string>/Users/Shared/Models/spot-adapters/schema-20261112</string>
+    </dict>
+    <key>ThrottleInterval</key><integer>10</integer>
+    <key>StandardOutPath</key><string>/Users/chappie/Library/Logs/spot/primary-service.log</string>
+    <key>StandardErrorPath</key><string>/Users/chappie/Library/Logs/spot/primary-service.log</string>
+</dict>
+</plist>

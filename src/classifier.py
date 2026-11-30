@@ -372,6 +372,28 @@ def _mlx_cache_lock():
     return _MLX_CACHE_LOCK
 
 
+def _mlx_maybe_shared(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC) -> dict:
+    """Route the MLX lane through the shared primary service (one resident 8B copy for all workers);
+    on any failure fall back to the in-process model so a service outage never loses the lane."""
+    url = os.getenv("SPOT_PRIMARY_SERVICE_URL", "").strip().rstrip("/")
+    if not url:
+        return _mlx_generate_json(model_name, prompt, timeout=timeout)
+    try:
+        request = urllib.request.Request(
+            url + "/v1/classify",
+            data=json.dumps({"prompt": prompt}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            obj = json.loads(response.read().decode("utf-8"))
+        if not isinstance(obj, dict):
+            raise ValueError("primary service returned a non-object payload")
+        return obj
+    except Exception:
+        return _mlx_generate_json(model_name, prompt, timeout=timeout)
+
+
 def _mlx_loaded(model_name: str, adapter_path: str):
     key = (model_name, adapter_path or "")
     with _mlx_cache_lock():
@@ -459,7 +481,7 @@ def _generate_json(backend: str, model_name: str, prompt: str, timeout: int = OL
     if backend == "ollama":
         return _ollama_generate_json(model_name, prompt, timeout=timeout, keep_alive=keep_alive, num_predict=num_predict)
     if backend == "mlx":
-        return _mlx_generate_json(model_name, prompt, timeout=timeout)
+        return _mlx_maybe_shared(model_name, prompt, timeout=timeout)
     raise RuntimeError(f"Unsupported backend '{backend}'. Expected one of: ollama, mlx.")
 
 
@@ -1005,8 +1027,17 @@ def _adjudicate_trinity(
         flags.append("TRINITY_UNANIMOUS")
         final_category = categories[0]
     else:
+        # Minority-only re-vote: the agreeing majority stands; only dissenting lanes must justify. When
+        # all three differ, everyone re-votes. The closing rule folds un-re-voted lanes' ORIGINAL votes in.
+        from collections import Counter as _Counter
+
+        majority, count = _Counter(categories).most_common(1)[0]
+        re_vote_targets = (
+            {lane.resolved_model_version for lane in lanes if lane.category != majority}
+            if count >= 2 else {lane.resolved_model_version for lane in lanes}
+        )
         for lane in lanes:
-            if not lane.resolved_model_version:
+            if not lane.resolved_model_version or lane.resolved_model_version not in re_vote_targets:
                 re_votes.append(None)
                 continue
             try:
@@ -1015,7 +1046,9 @@ def _adjudicate_trinity(
                                  "explanation": re_vote.explanation or ""})
             except Exception:
                 re_votes.append(None)
-        revote_categories = [vote["category"] for vote in re_votes if vote]
+        revote_categories = [
+            re_vote["category"] if re_vote else lane.category for lane, re_vote in zip(lanes, re_votes)
+        ]
         if len(revote_categories) >= 3 and len(set(revote_categories)) == 1:
             flags.append("TRINITY_REVOTE_UNANIMOUS")
             final_category = revote_categories[0]

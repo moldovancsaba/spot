@@ -55,7 +55,7 @@ class TrinityEvaluationRegressionTests(unittest.TestCase):
         self.assertTrue(out.audit_trace["trinity"]["unanimous"])
 
     def test_disagreement_followed_by_unanimous_revote_closes(self):
-        """The justification round converts a split into agreement."""
+        """Minority-only justification round: two lanes agree, the dissenter re-votes and joins them."""
         primary = _result("Not Antisemitic", "mlx:model-a")
         with patch.dict(os.environ, CLEAR_ENV), \
                 patch("src.classifier._classify_with_backend", side_effect=[
@@ -64,8 +64,6 @@ class TrinityEvaluationRegressionTests(unittest.TestCase):
                 ]), \
                 patch("src.classifier._classify_deliberation", side_effect=[
                     _result("Anti-Israel", "mlx:model-a"),
-                    _result("Anti-Israel", "ollama:qwen2.5:7b"),
-                    _result("Anti-Israel", "ollama:gemma2:9b"),
                 ]), \
                 patch("src.classifier.run_judge", return_value=(0.95, "PASS", [])):
             out = _adjudicate_trinity(self._row(), primary, SSOT, "trinity", model_name="mlx://model-a")
@@ -73,8 +71,11 @@ class TrinityEvaluationRegressionTests(unittest.TestCase):
         self.assertIn("TRINITY_REVOTE_UNANIMOUS", out.flags)
         self.assertEqual(out.category, "Anti-Israel")
         self.assertNotIn("REVIEW_REQUIRED", out.flags)
-        self.assertEqual([vote["category"] for vote in out.audit_trace["trinity"]["re_votes"]],
-                         ["Anti-Israel", "Anti-Israel", "Anti-Israel"])
+        re_votes = out.audit_trace["trinity"]["re_votes"]
+        self.assertEqual(len(re_votes), 3)
+        # the agreeing majority (qwen, gemma) stands without re-voting; only the dissenter justified
+        self.assertEqual([vote["category"] if vote else None for vote in re_votes],
+                         ["Anti-Israel", None, None])
 
     def test_persistent_disagreement_requires_review(self):
         """Deck p.4: a split that survives the round goes to expert review."""
