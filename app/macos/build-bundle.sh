@@ -65,7 +65,15 @@ if [[ -f "$CONFIG_FILE" ]]; then
   source "$CONFIG_FILE"
 fi
 
-PYTHON_BIN="${SPOT_NATIVE_PYTHON_BIN:-}"
+# Readable process names: prefer the renamed runtime copy inside the project venv; it resolves the
+# venv through the adjacent pyvenv.cfg, so the backend and every worker it spawns show up in the
+# process list as "spot-python" instead of a bare python path. Falls back to the configured python.
+NAMED_PYTHON="/Users/Shared/Projects/spot/.venv/bin/spot-python"
+if [[ -x "$NAMED_PYTHON" ]]; then
+  PYTHON_BIN="$NAMED_PYTHON"
+else
+  PYTHON_BIN="${SPOT_NATIVE_PYTHON_BIN:-}"
+fi
 if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
   echo "Missing executable SPOT_NATIVE_PYTHON_BIN. Configure $CONFIG_FILE first." >&2
   exit 1
@@ -143,6 +151,9 @@ if [[ -n "$ACCESS_CODE" ]]; then
   export SPOT_LOCAL_ACCESS_CODE="$ACCESS_CODE"
 fi
 
+# The backend spawns segment workers with SPOT_NATIVE_PYTHON_BIN; export the named runtime so every
+# worker inherits the readable process name instead of a bare python path.
+export SPOT_NATIVE_PYTHON_BIN="$PYTHON_BIN"
 exec "$PYTHON_BIN" -m uvicorn backend.main:app --host 127.0.0.1 --port "$PORT"
 EOF
 chmod +x "$LAUNCHER_PATH"
