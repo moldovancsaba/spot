@@ -209,7 +209,7 @@ def _ollama_keep_alive(model_name: str) -> str:
     return overrides.get(model_name, default)
 
 
-def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None) -> dict:
+def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None, num_predict: int = 768) -> dict:
     _assert_local_ollama_url()
     # UTF-8 byte count is a conservative token upper bound; reserve space for the template and response.
     required_context = len(prompt.encode('utf-8')) + 1024
@@ -228,7 +228,7 @@ def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TI
         # keep_alive=None honours the per-model residency policy; phased batches override it so a model
         # stays loaded for its whole phase and releases on the phase's last call.
         "keep_alive": keep_alive if keep_alive is not None else _ollama_keep_alive(model_name),
-        "options": {"temperature": OLLAMA_TEMPERATURE, "top_p": OLLAMA_TOP_P, "seed": OLLAMA_SEED, "num_ctx": context_size, "num_predict": 768},
+        "options": {"temperature": OLLAMA_TEMPERATURE, "top_p": OLLAMA_TOP_P, "seed": OLLAMA_SEED, "num_ctx": context_size, "num_predict": num_predict},
     }
     req = urllib.request.Request(
         OLLAMA_URL,
@@ -455,9 +455,9 @@ def _mlx_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEO
     return obj if obj else {"raw_text": txt}
 
 
-def _generate_json(backend: str, model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None) -> dict:
+def _generate_json(backend: str, model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None, num_predict: int = 768) -> dict:
     if backend == "ollama":
-        return _ollama_generate_json(model_name, prompt, timeout=timeout, keep_alive=keep_alive)
+        return _ollama_generate_json(model_name, prompt, timeout=timeout, keep_alive=keep_alive, num_predict=num_predict)
     if backend == "mlx":
         return _mlx_generate_json(model_name, prompt, timeout=timeout)
     raise RuntimeError(f"Unsupported backend '{backend}'. Expected one of: ollama, mlx.")
@@ -515,7 +515,9 @@ def _ollama_judge(text: str, category: str, flags: List[str], keep_alive: str | 
     ]
     for backend, model_name in route_chain:
         try:
-            obj = _generate_json(backend, model_name, _build_judge_prompt(text, category, flags), keep_alive=keep_alive)
+            # The judge verdict is a tiny JSON object; cap the prediction budget so corroboration is fast.
+            obj = _generate_json(backend, model_name, _build_judge_prompt(text, category, flags),
+                                 keep_alive=keep_alive, num_predict=256)
             if not isinstance(obj,dict) or not isinstance(obj.get('score'),(int,float)) or isinstance(obj.get('score'),bool) or obj.get('verdict') not in {'PASS','REVIEW','FAIL'} or not isinstance(obj.get('judge_flags'),list):
                 raise ValueError('Incomplete judge response')
             score = float(obj.get("score", _extract_confidence_from_text(str(obj.get("raw_text", "")), 0.5)))
