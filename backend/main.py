@@ -849,6 +849,7 @@ def startup_auto_resume_interrupted_runs() -> None:
 
 
 def startup_learning_cycle_scheduler() -> None:
+    """Start the background learning-cycle thread (first cycle delayed so boot recovery is not slowed)."""
     global _LEARNING_SCHEDULER_STARTED
     if LEARNING_CYCLE_INTERVAL_SEC <= 0 or _LEARNING_SCHEDULER_STARTED:
         return
