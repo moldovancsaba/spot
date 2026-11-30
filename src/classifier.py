@@ -209,7 +209,7 @@ def _ollama_keep_alive(model_name: str) -> str:
     return overrides.get(model_name, default)
 
 
-def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC) -> dict:
+def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None) -> dict:
     _assert_local_ollama_url()
     # UTF-8 byte count is a conservative token upper bound; reserve space for the template and response.
     required_context = len(prompt.encode('utf-8')) + 1024
@@ -225,7 +225,9 @@ def _ollama_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TI
         # process; keeping two Ollama lanes resident as well exhausts the unified GPU budget and produces
         # Metal OOM failures inside segment children (observed on the live run). Reload per call costs a few
         # seconds and prevents the whole-run failures it caused.
-        "keep_alive": _ollama_keep_alive(model_name),
+        # keep_alive=None honours the per-model residency policy; phased batches override it so a model
+        # stays loaded for its whole phase and releases on the phase's last call.
+        "keep_alive": keep_alive if keep_alive is not None else _ollama_keep_alive(model_name),
         "options": {"temperature": OLLAMA_TEMPERATURE, "top_p": OLLAMA_TOP_P, "seed": OLLAMA_SEED, "num_ctx": context_size, "num_predict": 768},
     }
     req = urllib.request.Request(
@@ -453,9 +455,9 @@ def _mlx_generate_json(model_name: str, prompt: str, timeout: int = OLLAMA_TIMEO
     return obj if obj else {"raw_text": txt}
 
 
-def _generate_json(backend: str, model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC) -> dict:
+def _generate_json(backend: str, model_name: str, prompt: str, timeout: int = OLLAMA_TIMEOUT_SEC, keep_alive: str | None = None) -> dict:
     if backend == "ollama":
-        return _ollama_generate_json(model_name, prompt, timeout=timeout)
+        return _ollama_generate_json(model_name, prompt, timeout=timeout, keep_alive=keep_alive)
     if backend == "mlx":
         return _mlx_generate_json(model_name, prompt, timeout=timeout)
     raise RuntimeError(f"Unsupported backend '{backend}'. Expected one of: ollama, mlx.")
@@ -504,7 +506,7 @@ def _jev_judge(text: str, category: str, flags: List[str]):
     return float(obj.get("max_probability") or 0.0), selected, judge_flags
 
 
-def _ollama_judge(text: str, category: str, flags: List[str]) -> tuple[float | None, str | None, List[str]]:
+def _ollama_judge(text: str, category: str, flags: List[str], keep_alive: str | None = None) -> tuple[float | None, str | None, List[str]]:
     """The llama3.1 judge chain, kept as the reference judge the JEV lane is measured against."""
     out_flags: List[str] = []
     route_chain = [
@@ -513,7 +515,7 @@ def _ollama_judge(text: str, category: str, flags: List[str]) -> tuple[float | N
     ]
     for backend, model_name in route_chain:
         try:
-            obj = _generate_json(backend, model_name, _build_judge_prompt(text, category, flags))
+            obj = _generate_json(backend, model_name, _build_judge_prompt(text, category, flags), keep_alive=keep_alive)
             if not isinstance(obj,dict) or not isinstance(obj.get('score'),(int,float)) or isinstance(obj.get('score'),bool) or obj.get('verdict') not in {'PASS','REVIEW','FAIL'} or not isinstance(obj.get('judge_flags'),list):
                 raise ValueError('Incomplete judge response')
             score = float(obj.get("score", _extract_confidence_from_text(str(obj.get("raw_text", "")), 0.5)))
@@ -533,7 +535,7 @@ def _ollama_judge(text: str, category: str, flags: List[str]) -> tuple[float | N
     return None, None, out_flags + ["JUDGE_UNAVAILABLE"]
 
 
-def run_judge(text: str, category: str, flags: List[str]) -> tuple[float | None, str | None, List[str]]:
+def run_judge(text: str, category: str, flags: List[str], llama_keep_alive: str | None = None) -> tuple[float | None, str | None, List[str]]:
     """JEV decides; the Ollama judge corroborates. An opposite PASS/FAIL split routes to review (the guard).
 
     On rows the trinity already closed unanimously AND JEV is near-certain, the corroboration call is
@@ -543,13 +545,13 @@ def run_judge(text: str, category: str, flags: List[str]) -> tuple[float | None,
     """
     jev = _jev_judge(text, category, flags)
     if jev is None:
-        return _ollama_judge(text, category, flags)
+        return _ollama_judge(text, category, flags, keep_alive=llama_keep_alive)
     jev_score, jev_verdict, jev_flags = jev
     unanimous = "TRINITY_UNANIMOUS" in flags or "TRINITY_REVOTE_UNANIMOUS" in flags
     solo_threshold = float(os.getenv("SPOT_JEV_SOLO_THRESHOLD", "0.95") or "0.95")
     if unanimous and jev_verdict in {"PASS", "FAIL"} and jev_score is not None and jev_score >= solo_threshold:
         return jev_score, jev_verdict, sorted(set(jev_flags + ["JEV_SOLO_HIGH_CONFIDENCE"]))
-    llama_score, llama_verdict, llama_flags = _ollama_judge(text, category, flags)
+    llama_score, llama_verdict, llama_flags = _ollama_judge(text, category, flags, keep_alive=llama_keep_alive)
     if jev_verdict in {"PASS", "FAIL"} and llama_verdict in {"PASS", "FAIL"} and jev_verdict != llama_verdict:
         # The two judges contradict each other on the outcome that matters: a human decides.
         return min([s for s in (jev_score, llama_score) if s is not None] or [0.0]), "REVIEW", \
@@ -596,15 +598,15 @@ def _enforce_taxonomy(raw_label: str, flags: List[str]) -> Tuple[str, List[str]]
     return normalized, next_flags
 
 
-def _classify_with_backend(text: str, ssot: SSOT, backend: str, model_name: str) -> ClassificationResult:
+def _classify_with_backend(text: str, ssot: SSOT, backend: str, model_name: str, keep_alive: str | None = None) -> ClassificationResult:
     prompt = _build_prompt(text, ssot.taxonomy.categories, ssot.taxonomy.fallback_category, ssot.policy.soft_signal_flags)
-    first = _generate_json(backend, model_name, prompt)
+    first = _generate_json(backend, model_name, prompt, keep_alive=keep_alive)
     result = _parse_classification(first, text, ssot, backend, model_name)
     bad = {"INVALID_MODEL_METADATA", "UNSTRUCTURED_MODEL_OUTPUT", "CATEGORY_MISSING", "UNGROUNDED_MODEL_SIGNAL"}
     if set(result.flags) & bad:
         trace = {"schema_version":"spot.analysis-trace.v1", "initial_response": first}
         try:
-            corrected = _generate_json(backend, model_name, prompt + "\nCHECK YOUR OUTPUT: return the complete JSON shape with arrays, a finite numeric confidence, and source-exact evidence. Do not change or invent source content.")
+            corrected = _generate_json(backend, model_name, prompt + "\nCHECK YOUR OUTPUT: return the complete JSON shape with arrays, a finite numeric confidence, and source-exact evidence. Do not change or invent source content.", keep_alive=keep_alive)
             repaired = _parse_classification(corrected, text, ssot, backend, model_name)
             trace['retry_response'] = corrected
             if not set(repaired.flags) & (bad | {"ANALYSIS_FAILED"}):
@@ -957,10 +959,10 @@ def _build_deliberation_prompt(text: str, proposals: List[tuple[str, str, str]],
     return base + "\n" + "\n".join(lines)
 
 
-def _classify_deliberation(text: str, ssot: SSOT, lane_version: str, proposals: List[tuple[str, str, str]]) -> ClassificationResult:
+def _classify_deliberation(text: str, ssot: SSOT, lane_version: str, proposals: List[tuple[str, str, str]], keep_alive: str | None = None) -> ClassificationResult:
     backend, model_name = lane_version.split(":", 1)
     prompt = _build_deliberation_prompt(text, proposals, ssot)
-    obj = _generate_json(backend, model_name, prompt)
+    obj = _generate_json(backend, model_name, prompt, keep_alive=keep_alive)
     return _parse_classification(obj, text, ssot, backend, model_name)
 
 
@@ -1020,7 +1022,35 @@ def _adjudicate_trinity(
             flags.append("REVIEW_REQUIRED")
             final_category = _majority_category(categories)
 
-    judge_score, judge_verdict, judge_flags = run_judge(text=text, category=final_category, flags=sorted(set(flags)))
+    return _assemble_trinity_result(
+        row=row, primary=primary, lanes=lanes, proposals=proposals, re_votes=re_votes,
+        flags=flags, final_category=final_category, unanimous=unanimous,
+        drafted_text=drafted_text, votes=votes, ssot=ssot, review_mode=review_mode,
+    )
+
+
+def _assemble_trinity_result(
+    *,
+    row: InputRow,
+    primary: ClassificationResult,
+    lanes: List[ClassificationResult],
+    proposals: List[tuple[str, str, str]],
+    re_votes: List[dict | None],
+    flags: List[str],
+    final_category: str,
+    unanimous: bool,
+    drafted_text: str,
+    votes: dict,
+    ssot: SSOT,
+    review_mode: str,
+    llama_keep_alive: str | None = None,
+) -> ClassificationResult:
+    """Shared result assembly for the trinity path; the per-row and the model-phased batch drivers both
+    call this so their rows are identical by construction (the differential test pins it)."""
+    text = row.post_text.strip()
+    judge_score, judge_verdict, judge_flags = run_judge(
+        text=text, category=final_category, flags=sorted(set(flags)), llama_keep_alive=llama_keep_alive,
+    )
     if judge_verdict in {"REVIEW", "FAIL"}:
         flags.append("REVIEW_REQUIRED")
 
@@ -1213,6 +1243,25 @@ def classify_batch(
         if review_mode == "trinity":
             return _adjudicate_trinity(row, initial_result, ssot, review_mode, model_name)
         return _adjudicate_targeted_row(row, initial_result, ssot, review_mode, model_name)
+
+    if os.getenv("SPOT_PHASED_BATCHES", "0") == "1" and review_mode == "trinity":
+        # Model-phased scheduling (src.phased_batch): per-model passes over chunks instead of per-row
+        # model alternation, so each Ollama model loads ~4 times per chunk instead of ~2 per row.
+        from src.phased_batch import PHASED_CHUNK, classify_chunk_phased
+
+        completed = 0
+        for start in range(0, total, PHASED_CHUNK):
+            chunk = rows[start:start + PHASED_CHUNK]
+            chunk_results = classify_chunk_phased(chunk, ssot, review_mode, model_name)
+            for offset, result in enumerate(chunk_results):
+                idx = start + offset
+                results[idx] = result
+                completed += 1
+                if row_completion_callback:
+                    row_completion_callback(completed, total, idx, result, hashes[idx])
+                if progress_callback and (completed % progress_every == 0 or completed == total):
+                    progress_callback(completed, total, result)
+        return results, hashes
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         future_to_idx = {

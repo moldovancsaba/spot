@@ -14,6 +14,58 @@ SSOT = load_ssot(Path(__file__).resolve().parent.parent / 'ssot/ssot.json')
 
 
 class FailureContractRegressionTests(unittest.TestCase):
+    def test_phased_batch_matches_per_row_trinity(self):
+        """The model-phased driver must produce the same categories and trinity flags as the per-row path."""
+        from unittest.mock import patch as _patch
+
+        from src.phased_batch import classify_chunk_phased
+        from src.models import InputRow
+
+        rows = [
+            InputRow(row_index=1, item_number="1", post_text="Post one about bankers."),
+            InputRow(row_index=2, item_number="2", post_text="Post two about holidays."),
+            InputRow(row_index=3, item_number="3", post_text="Post three denies history."),
+        ]
+        lanes_cfg = type("L", (), {"judge_model": "llama3.1:8b"})()
+
+        def fake_classify_row(row, ssot, review_mode, model_name=""):
+            cats = {1: "Latent Antisemitism", 2: "Not Antisemitic", 3: "Holocaust Denial"}
+            cat = cats[row.row_index]
+            return ClassificationResult(row_index=row.row_index, raw_category=cat, category=cat,
+                                        confidence=0.9, explanation="primary", flags=[],
+                                        soft_signal_score=0.0, soft_signal_flags=[], soft_signal_evidence=[],
+                                        resolved_model_version="mlx:primary", model_votes={"mlx:primary": cat},
+                                        consensus_tier="HIGH", minority_label=None,
+                                        drafted_text=row.post_text, judge_score=None, judge_verdict=None,
+                                        fallback_events=[], audit_trace={}, secondary_category=None)
+
+        def fake_backend(text, ssot, backend, model_name, keep_alive=None):
+            cat = "Latent Antisemitism" if "bankers" in text else ("Holocaust Denial" if "history" in text else "Not Antisemitic")
+            return ClassificationResult(row_index=0, raw_category=cat, category=cat, confidence=0.85,
+                                        explanation=model_name, flags=[], soft_signal_score=0.0,
+                                        soft_signal_flags=[], soft_signal_evidence=[],
+                                        resolved_model_version=backend + ":" + model_name, model_votes={},
+                                        consensus_tier="HIGH", minority_label=None,
+                                        drafted_text=text, judge_score=None, judge_verdict=None,
+                                        fallback_events=[], audit_trace={}, secondary_category=None)
+
+        def fake_judge(text, category, flags, llama_keep_alive=None):
+            return 0.9, "PASS", ["JEV_JUDGE", "JEV_LLAMA_CORROBORATED"]
+
+        with _patch("src.phased_batch.classify_row", side_effect=fake_classify_row), \
+             _patch("src.phased_batch._classify_with_backend", side_effect=fake_backend), \
+             _patch("src.phased_batch._classify_deliberation", side_effect=fake_backend), \
+             _patch("src.phased_batch.load_lane_config", return_value=lanes_cfg), \
+             _patch("src.classifier.run_judge", side_effect=fake_judge):
+            results = classify_chunk_phased(rows, SSOT, "trinity", "mlx://primary")
+
+        self.assertEqual([r.category for r in results],
+                         ["Latent Antisemitism", "Not Antisemitic", "Holocaust Denial"])
+        for result in results:
+            self.assertIn("TRINITY_EVALUATED", result.flags)
+            self.assertIn(result.consensus_tier,
+                          ("TRINITY_UNANIMOUS", "TRINITY_REVOTE_UNANIMOUS", "TRINITY_DISAGREEMENT"))
+
     def test_judge_solo_skip_only_on_unanimous_high_confidence(self):
         """The corroboration load is skipped only where measured safe; every other path keeps the guard."""
         import os
@@ -26,7 +78,7 @@ class FailureContractRegressionTests(unittest.TestCase):
         def jev(score, verdict):
             return lambda text, category, flags: (score, verdict, ["JEV_JUDGE", "JEV_CALIBRATED"])
 
-        def llama(text, category, flags):
+        def llama(text, category, flags, keep_alive=None):
             return 0.8, "PASS", ["JEV_LLAMA_CORROBORATED"]
 
         # unanimous + JEV 0.97 PASS -> solo, no llama call
