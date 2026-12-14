@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased — client package & evidence privacy fixes + English (`en1`) pack (2026-12-14)
+## Unreleased — client package & evidence privacy fixes + all 6 new 2025 language packs (`en1`, `ru1`, `ro1`, `es1`, `ar1`, `fr1`) (2026-12-14)
+
+- **All remaining 2025 languages investigated & packs implemented (`ru1`, `ro1`, `es1`, `ar1`, `fr1` — joining `de`, `hu10`, `en1`):**
+  - **Russian (`p8-ru1-7f3a987c06d7`):** 4,540 rows (2,111 unique = 53.5% repeats, 153 > 8,500 chars); `ru-RU.md`, `ru.language.txt`, `ru-RU.txt`, `ru.json`; covers `жид`/`жiд`/`яхуды`/`пейсатые`/`богоизбранные`/`лохокост`/`жидомасоны`/`жидобольшевизм` & war-rhetoric false-alarm guards.
+  - **Romanian (`p8-ro1-606132574476`):** 1,844 non-empty rows (1,109 unique = 39.9% repeats; 990k trailing blank rows skipped by intake); `ro-RO.md`, `ro.language.txt`, `ro-RO.txt`, `ro.json`; grounded in BOND Romania / 2004 Wiesel Commission, covering Iron Guard/Antonescu/Codreanu/Sima, `jidan`/`ovrei`, and critical news/vandalism reporting false-alarm guards.
+  - **Spanish (`p8-es1-a2aebfbf3aff`):** 722 non-empty rows (660 unique; 1.01M trailing blanks skipped); `es-INTL.md`, `es.language.txt`, `es-INTL.txt`, `es.json`; covers `jázaros`, `jud1o`/`jvdío`/`narizón`, `asesinos de Cristo`, `sayanim`/`Plan Kalergi`/`Plan Andinia`, AMIA 1994.
+  - **Arabic (`p8-ar1-f0c47bc86018`):** 9,971 non-empty rows (5,756 unique = 42.3% repeats; `Primary Key` ID recognized; 999k trailing blanks skipped); `ar-MENA.md`, `ar.language.txt`, `ar-MENA.txt`, `ar.json`; covers MSA + dialects, verbatim Arabic quote rule, animal/emoji slurs, Khaybar chant, Holocaust denial, *Protocols*, Jews vs Israel distinction.
+  - **French (`p8-fr1-c4e8e647f2a5`):** 83,852 rows (82,049 unique, 85% X/Twitter; `Item number` ID recognized); `fr-FR.md`, `fr.language.txt`, `fr-FR.txt`, `fr.json`; covers `dragons célestes` X code, `feuj` neutral vs slur guard, `youpin`, Dieudonné/`quenelle`, Vichy/Vel' d'Hiv, and heavy X/Twitter news/swastika-condemnation false-alarm guards.
+  - Stratified 150-post sample workbooks built under `runs/dev/<lang>-sample-20261214/` for all 6 new languages (`en`, `ru`, `ro`, `es`, `ar`, `fr`); all stay `tested: false` / unreleased; updated `docs/LANGUAGES.md` and `checker/tests/test_checker.py`.
 
 - **English (`en`) investigation & `en1` language pack implemented (`checker/languages/en.json`, `en.language.txt`, `checker/cultures/en-INTL.txt`, `docs/knowledge/locales/en-INTL.md`, `docs/LANGUAGES.md`):**
   - Inspected `spot_box/in/English_2025_Filtered_Sent to AI.xlsx`: 13,029 rows (0 empty, 9,966 unique = 23.5% repeats saved by reuse, 10.9% short <60 chars, 189 long >8,500 chars up to 10,003 all fitting `num_ctx=12288`), international Anglosphere social media (~98.9% English, ~1.1% non-English collector noise).

@@ -5,6 +5,16 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (All remaining 2025 languages investigated & packs implemented: ru1, ro1, es1, ar1, fr1)
+
+- **All 8 client 2025 languages now have packs in `checker/languages/`** (joining `de`, `hu10`, `en1`):
+  - **Russian (`ru1`, `p8-ru1-7f3a987c06d7`):** 4,540 rows (2,111 unique, 53.5% repeats, 153 > 8,500 chars); `docs/knowledge/locales/ru-RU.md` + `ru.language.txt` + `ru-RU.txt` + `ru.json`.
+  - **Romanian (`ro1`, `p8-ro1-606132574476`):** 1,844 non-empty rows (1,109 unique, 39.9% repeats; 990k trailing blank rows cleanly skipped by `intake`); `docs/knowledge/locales/ro-RO.md` + `ro.language.txt` + `ro-RO.txt` + `ro.json`.
+  - **Spanish (`es1`, `p8-es1-a2aebfbf3aff`):** 722 non-empty rows (660 unique; 1.01M trailing blanks skipped); `docs/knowledge/locales/es-INTL.md` + `es.language.txt` + `es-INTL.txt` + `es.json`.
+  - **Arabic (`ar1`, `p8-ar1-f0c47bc86018`):** 9,971 non-empty rows (5,756 unique, 42.3% repeats; `Primary Key` ID recognized; 999k trailing blanks skipped); `docs/knowledge/locales/ar-MENA.md` + `ar.language.txt` + `ar-MENA.txt` + `ar.json`.
+  - **French (`fr1`, `p8-fr1-c4e8e647f2a5`):** 83,852 rows (82,049 unique, 85% X/Twitter; `Item number` ID recognized); `docs/knowledge/locales/fr-FR.md` + `fr.language.txt` + `fr-FR.txt` + `fr.json`.
+- **Stratified 150-post samples prepared** under `runs/dev/<lang>-sample-20261214/<lang>_sample_150.xlsx` for `en`, `ru`, `ro`, `es`, `ar`, `fr` (all `tested: false`, unreleased; zero live worker interruption). Updated `docs/LANGUAGES.md` and `checker/tests/test_checker.py`.
+
 ## 2026-12-14 Europe/Budapest - Antigravity (English en1 pack implemented & dataset profiled; 150-post sample prepared)
 
 - **English dataset investigated (`spot_box/in/English_2025_Filtered_Sent to AI.xlsx`, zero post text stored):** 13,029 rows, 0 empty, 9,966 unique normalized texts (23.5% exact repeats), median 279 chars, 10.9% short (<60 chars), 189 long (>8,500 chars, max 10,003 — all fit `num_ctx=12288`), global Anglosphere social media (~98.9% English, ~1.1% non-English collector noise).

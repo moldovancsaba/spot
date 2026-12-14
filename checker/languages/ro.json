@@ -1,0 +1,22 @@
+{
+  "code": "ro",
+  "name": "Romanian",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (1,844 non-empty rows, 1,109 unique = 39.9% repeats, 62 > 8,500 chars all fitting num_ctx=12288; trailing blank rows skipped by intake). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/ro.language.txt",
+    "cultures/ro-RO.txt"
+  ],
+  "notes_label": "ro1",
+  "countries": {
+    "main": "RO",
+    "others": [
+      "MD"
+    ]
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}

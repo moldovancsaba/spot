@@ -1,0 +1,24 @@
+{
+  "code": "fr",
+  "name": "French",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (83,852 rows, 82,049 unique = 2.1% repeats, 2 empty, 319 > 8,500 chars all fitting num_ctx=12288; Item number ID recognized; 85% X/Twitter). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/fr.language.txt",
+    "cultures/fr-FR.txt"
+  ],
+  "notes_label": "fr1",
+  "countries": {
+    "main": "FR",
+    "others": [
+      "BE",
+      "CH",
+      "CA"
+    ]
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}

@@ -3106,15 +3106,24 @@ class LessonsAndJournalTests(Base):
 
     def test_english_language_pack_en1_is_valid_unreleased_and_notes_exist(self):
         pkg = Path(__file__).resolve().parents[1]
-        en_data = json.loads((pkg / "languages" / "en.json").read_text(encoding="utf-8"))
-        self.assertEqual(en_data["code"], "en")
-        self.assertEqual(en_data["core"], "p8")
-        self.assertEqual(en_data["notes_label"], "en1")
-        self.assertFalse(en_data["tested"])
-        self.assertIsNone(en_data["tested_with"])
-        self.assertEqual(en_data["released"], [])
-        self.assertEqual(en_data["notes"], ["languages/en.language.txt", "cultures/en-INTL.txt"])
-        for rel in en_data["notes"]:
-            p = pkg / rel
-            self.assertTrue(p.is_file(), f"Missing note file {rel}")
-            self.assertGreater(len(p.read_text(encoding="utf-8").split()), 100)
+        expected = {
+            "en": ("en1", ["languages/en.language.txt", "cultures/en-INTL.txt"]),
+            "ru": ("ru1", ["languages/ru.language.txt", "cultures/ru-RU.txt"]),
+            "ro": ("ro1", ["languages/ro.language.txt", "cultures/ro-RO.txt"]),
+            "es": ("es1", ["languages/es.language.txt", "cultures/es-INTL.txt"]),
+            "ar": ("ar1", ["languages/ar.language.txt", "cultures/ar-MENA.txt"]),
+            "fr": ("fr1", ["languages/fr.language.txt", "cultures/fr-FR.txt"]),
+        }
+        for code, (label, notes) in expected.items():
+            data = json.loads((pkg / "languages" / f"{code}.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["code"], code)
+            self.assertEqual(data["core"], "p8")
+            self.assertEqual(data["notes_label"], label)
+            self.assertFalse(data["tested"], f"{code} must stay untested until evaluated")
+            self.assertIsNone(data["tested_with"])
+            self.assertEqual(data["released"], [])
+            self.assertEqual(data["notes"], notes)
+            for rel in notes:
+                p = pkg / rel
+                self.assertTrue(p.is_file(), f"Missing note file {rel}")
+                self.assertGreater(len(p.read_text(encoding="utf-8").split()), 100)

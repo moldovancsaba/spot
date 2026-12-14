@@ -1,0 +1,26 @@
+{
+  "code": "ar",
+  "name": "Arabic",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (9,971 non-empty rows, 5,756 unique = 42.3% repeats, 171 > 8,500 chars all fitting num_ctx=12288; Primary Key ID recognized; trailing blank rows skipped). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (reading/quote-extraction sample check first, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/ar.language.txt",
+    "cultures/ar-MENA.txt"
+  ],
+  "notes_label": "ar1",
+  "countries": {
+    "main": "MENA",
+    "others": [
+      "EG",
+      "LB",
+      "JO",
+      "SA",
+      "MA"
+    ]
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}

@@ -1,0 +1,20 @@
+{
+  "code": "ru",
+  "name": "Russian",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (4,540 rows, 2,111 unique = 53.5% repeats, 0 empty, 153 > 8,500 chars all fitting num_ctx=12288). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/ru.language.txt",
+    "cultures/ru-RU.txt"
+  ],
+  "notes_label": "ru1",
+  "countries": {
+    "main": "RU",
+    "others": []
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}

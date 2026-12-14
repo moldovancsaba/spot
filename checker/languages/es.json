@@ -1,0 +1,24 @@
+{
+  "code": "es",
+  "name": "Spanish",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (722 non-empty rows, 660 unique = 8.6% repeats, 11 > 8,500 chars all fitting num_ctx=12288; trailing blank rows skipped by intake). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/es.language.txt",
+    "cultures/es-INTL.txt"
+  ],
+  "notes_label": "es1",
+  "countries": {
+    "main": "INTL",
+    "others": [
+      "ES",
+      "AR",
+      "MX"
+    ]
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}
