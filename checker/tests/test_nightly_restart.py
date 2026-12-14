@@ -7,6 +7,7 @@ Part of the checker tests: .venv/bin/python -m unittest discover -s checker/test
 import os
 import plistlib
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -104,6 +105,7 @@ class NightlyRestart(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("run as root", done.stderr)
 
+    @unittest.skipUnless(sys.platform == "darwin", "reads macOS kern.boottime via sysctl")
     def test_reads_the_real_clock_and_start_time_of_this_mac(self):
         done = subprocess.run([str(SCRIPT), "--check"], env=self.env, capture_output=True, text=True, timeout=20)
         hhmm = int(time.strftime("%H%M"))

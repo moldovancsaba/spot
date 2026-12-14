@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable
 
 from .config import Settings
@@ -17,7 +19,25 @@ class Memory:
     swap_used_gb: float
 
 
+def _parse_proc_meminfo(text: str) -> Memory:
+    values: dict[str, int] = {}
+    for line in text.splitlines():
+        m = re.match(r"^(\w+):\s+(\d+)\s+kB", line)
+        if m:
+            values[m.group(1)] = int(m.group(2))
+    total = values.get("MemTotal", 0)
+    avail = values.get("MemAvailable", values.get("MemFree", 0))
+    if total <= 0:
+        raise RuntimeError("could not read memory state from /proc/meminfo")
+    swap_total = values.get("SwapTotal", 0)
+    swap_free = values.get("SwapFree", swap_total)
+    swap_used_gb = max(0.0, (swap_total - swap_free) / (1024 * 1024))
+    return Memory(int(round(100 * avail / total)), swap_used_gb)
+
+
 def read_memory() -> Memory:
+    if sys.platform != "darwin" and Path("/proc/meminfo").is_file():
+        return _parse_proc_meminfo(Path("/proc/meminfo").read_text(encoding="utf-8"))
     pressure = subprocess.run(["/usr/bin/memory_pressure", "-Q"], capture_output=True, text=True,
                               timeout=30).stdout
     swap = subprocess.run(["/usr/sbin/sysctl", "-n", "vm.swapusage"], capture_output=True, text=True,

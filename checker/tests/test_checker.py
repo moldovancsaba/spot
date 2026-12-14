@@ -3004,3 +3004,16 @@ class LessonsAndJournalTests(Base):
         plan = loop.start_test(self.store, self.engine, self.settings, "xx", "ref-ai", part="all", by="owner")
         self.assertEqual(plan["held_out_rows"], 0)
         self.assertEqual(plan["practice_rows"], 1)
+
+    def test_linux_proc_meminfo_parser(self):
+        from checker.guard import _parse_proc_meminfo
+        sample = (
+            "MemTotal:       16384000 kB\n"
+            "MemFree:         2000000 kB\n"
+            "MemAvailable:    8192000 kB\n"
+            "SwapTotal:       4194304 kB\n"
+            "SwapFree:        3145728 kB\n"
+        )
+        mem = _parse_proc_meminfo(sample)
+        self.assertEqual(mem.free_pct, 50)
+        self.assertAlmostEqual(mem.swap_used_gb, 1.0, places=3)
