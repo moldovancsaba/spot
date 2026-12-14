@@ -339,17 +339,22 @@ def _write_merged_evidence_pdf(store: Store, settings: Settings, job: dict, entr
         ["Instruction version(s)", ", ".join(f"{v} ({n})" for v, n in versions.most_common()) or "none"],
     ], [4.8, 12.2])
 
-    para("2. AI roles and models behind them", h2)
+    para("2. AI roles and versions", h2)
+    para("Client files and evidence records name AI roles and version numbers only, never underlying model names.", small)
     reg = client.register(settings)
     used_models = {(e["result"]["model"], e["result"]["model_digest"]) for e in entries if e["result"] is not None}
     role_rows = []
+    seen_roles = set()
     for model, digest in sorted(used_models):
         for role_name in client.ROLES:
             entry = next(x for x in reg[role_name] if x["model"] == model and x["digest"] == digest)
-            role_rows.append([f"{role_name} v{entry['version']}", evidence.TASKS[role_name],
-                              f"{model} (digest {digest[:12]})", entry["since"]])
+            key = (role_name, entry["version"])
+            if key in seen_roles:
+                continue
+            seen_roles.add(key)
+            role_rows.append([f"{role_name} v{entry['version']}", evidence.TASKS[role_name], entry["since"]])
     if role_rows:
-        table([["Role and version", "Task", "Model behind it", "In use since"]] + role_rows, [3.6, 5.2, 5.6, 2.6])
+        table([["Role and version", "Task", "In use since"]] + role_rows, [4.0, 10.2, 2.8])
 
     para("3. File verification", h2)
     v_rows = [["Check", "Result", "Detail"]] + [

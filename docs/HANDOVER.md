@@ -5,6 +5,12 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (hu10 test figures in .xlsx + zero model names in .evidence.pdf; 2026-12-14 200-row package rebuilt)
+
+- **Hungarian held-out test figures in `.xlsx` (`hu.json`, `client.py`, `trust.py`):** populated `hu.json` `trust` with the exact 830-post unseen held-out `hu10` figures (`client-hu-database-20261211`, journal `149`, `human_reference: true`, `measured_with` separate from `tested_with` so Hungarian stays unreleased). Every assessed non-unsure row now reports real `Confidence Score`, `SPOT Test Support` (`strong`/`mixed`/`weak`), and `SPOT Test Evidence` (`0` "No test figures" cells).
+- **Zero actual model names in `.evidence.pdf` (`evidence.py`, `packages.py`):** removed `"Model behind it"` (model + digest), sanitized unreleased check detail, and replaced `"Ollama ..."` with `"local runtime ..."` in Section 2. Client PDFs now name AI roles (`The Judge v1`, etc.) only.
+- **Rebuilt & verified `spot_box/check/client/hu_test-200_2026-12-14/`** (`sha256:fc99b51ec215`, `19/19` client checks, `0` model/runtime names in PDF, `389/389` tests pass).
+
 ## 2026-12-14 Europe/Budapest - Antigravity (v0.6.11: candidate copy-check fix, daily backup LaunchAgent, sources backfill, Linux CI green)
 
 - **Candidate copied-instructions check fixed (`checker/prompt.py`, `checker/client.py`, `checker/packages.py`):** `verify` and merged package verification now resolve the round's actual `prompt_version` (live, candidate, or history) and precompute n-grams once per workbook.

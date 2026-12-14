@@ -63,9 +63,9 @@ def _computer(settings: Settings) -> str:
         memory, chip = 0, ""
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(settings.model.url + "/api/version", timeout=5) as r:
-            server = "Ollama " + json.loads(r.read()).get("version", "?")
+            server = "local runtime " + json.loads(r.read()).get("version", "?")
     except Exception:  # noqa: BLE001 - the record says it could not be read
-        server = "model server version not readable at the time of writing"
+        server = "local runtime version not readable at the time of writing"
     return f"{chip or platform.machine()}, {memory / 2**30:.0f} GB memory, macOS {platform.mac_ver()[0]}, {server}"
 
 
@@ -137,8 +137,9 @@ def write(store: Store, settings: Settings, round_id: str, report: dict, client_
            ["Settings", f"temperature {options.get('temperature')}, top_k {options.get('top_k')}, context {options.get('num_ctx')}, "
                         f"thinking off, seed {options.get('seed')}; one request per post; the sender's category is not shown to The Judge"],
            ["Computer", _computer(settings)]], [4.6, 12.4])
-    para("The client file names the AI roles, not the exact models. This table states which model was behind each role and "
-         "version for this delivery. When the model behind a role changes, the role keeps its name and gets the next version number.")
+    para("The client file and this evidence record name the AI roles and their version numbers only (never underlying "
+         "model names). When the engine behind a role changes, the role keeps its name and gets the next version number; "
+         "the internal model register keeps the mapping.")
     register = client.register(settings)
     used_models = {(r["model"], r["model_digest"]) for r in latest.values()}
     healer_runs = store.db.execute(
@@ -147,11 +148,16 @@ def write(store: Store, settings: Settings, round_id: str, report: dict, client_
     used = {"The Judge": f"{len(rows) - not_assessed} rows", "The Cleaner": "before each assessment",
             "The Shortener": f"{codes[client.SHORTENED]} rows", "The Healer": f"{healer_runs} times" if healer_runs else "not needed"}
     role_rows = []
+    seen_roles = set()
     for model, digest in sorted(used_models):
         for name in client.ROLES:
             entry = next(e for e in register[name] if e["model"] == model and e["digest"] == digest)
-            role_rows.append([f"{name} v{entry['version']}", TASKS[name], f"{model} (digest {digest[:12]})", entry["since"], used[name]])
-    table([["Role and version", "Task", "Model behind it", "In use since", "Used in this delivery"]] + role_rows, [3.2, 4.6, 4.6, 2.0, 2.6])
+            key = (name, entry["version"])
+            if key in seen_roles:
+                continue
+            seen_roles.add(key)
+            role_rows.append([f"{name} v{entry['version']}", TASKS[name], entry["since"], used[name]])
+    table([["Role and version", "Task", "In use since", "Used in this delivery"]] + role_rows, [3.4, 7.6, 2.6, 3.4])
 
     para("3. How this delivery came about", h2)
     history = []
@@ -178,8 +184,15 @@ def write(store: Store, settings: Settings, round_id: str, report: dict, client_
     passed = sum(c["status"] == "pass" for c in report["checks"])
     para(f"{passed} of {len(report['checks'])} checks passed." + (" The group was released." if report.get("passed") else
                                                                   " The group was held, not released."))
-    detail = lambda c: ("tested version recorded for this language" if c["name"] == "language_tested" else c["detail"])
-    table([["Check", "Result", "Detail"]] + [[CHECK_LABELS.get(c["name"], c["name"]), c["status"], detail(c)] for c in report["checks"]],
+    def _safe_detail(c: dict) -> str:
+        if c["name"] == "language_tested":
+            return "tested version recorded for this language" if c["status"] == "pass" else "this language is not released for regular delivery yet"
+        if c["name"] == "model_and_prompt_are_the_tested_ones":
+            return ("all results come from a tested, or owner-released, role version and instructions"
+                    if c["status"] == "pass" else "this instruction version is not released for regular delivery yet")
+        return c["detail"]
+
+    table([["Check", "Result", "Detail"]] + [[CHECK_LABELS.get(c["name"], c["name"]), c["status"], _safe_detail(c)] for c in report["checks"]],
           [6.0, 1.5, 9.5])
 
     para("5. The client file checked after it was written", h2)
@@ -201,8 +214,12 @@ def write(store: Store, settings: Settings, round_id: str, report: dict, client_
 
     para("7. What the test figures rest on", h2)
     if language.trust:
-        para(escape(language.trust.get("basis", "")) + " The answer key was made by AI, not by people. Judge Score and "
-             "Confidence Score are shares of test cases in which it agreed; they are not probabilities for the single post.")
+        if language.trust.get("human_reference"):
+            para(escape(language.trust.get("basis", "")) + " Judge Score and Confidence Score are shares of test cases "
+                 "in which {spot} agreed with that reference; they are not probabilities for a single post.")
+        else:
+            para(escape(language.trust.get("basis", "")) + " The answer key was made by AI, not by people. Judge Score and "
+                 "Confidence Score are shares of test cases in which it agreed; they are not probabilities for the single post.")
     else:
         para(escape(f"{language.name} has no test figures yet; Judge Score and Confidence Score say so in every row."))
     used = {res["prompt_version"] for res in latest.values()}

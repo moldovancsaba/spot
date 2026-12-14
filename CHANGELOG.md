@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — client package & evidence privacy fixes (2026-12-14)
+
+- **Hungarian held-out test figures populated without unlocking release (`checker/languages/hu.json`, `checker/client.py`, `checker/trust.py`):**
+  - Added measured `hu10` held-out test figures (`client-hu-database-20261211`, 830 unseen sure posts, journal `149`) under `trust` with `measured_with` and `human_reference: true`, while keeping `tested: false`, `tested_with: null`, `released: []` so Hungarian stays unreleased.
+  - `client.values` checks `trust["measured_with"]` (falling back to `tested_with`), replacing `"No test figures for this language, model and prompt version."` with real `Confidence Score`, `SPOT Test Support` (`strong`/`mixed`/`weak`), and `SPOT Test Evidence` on every assessed non-unsure row.
+- **No actual model names in client evidence PDFs (`checker/evidence.py`, `checker/packages.py`):**
+  - Removed the `"Model behind it"` column (`model` + `digest`) from both single-batch and merged `.evidence.pdf` files (naming AI roles & version numbers only: `The Judge v1`, `The Cleaner v1`, `The Shortener v1`, `The Healer v1`).
+  - Redacted `model_and_prompt_are_the_tested_ones` check detail when unreleased and replaced `"Ollama ..."` with `"local runtime ..."` in the computer line.
+  - Respected `trust.human_reference` in Section 7 so human-labelled references are not described as AI-made.
+  - Rebuilt and verified `spot_box/check/client/hu_test-200_2026-12-14/` (`19/19` checks, `0` "No test figures", `0` model/runtime names in PDF); `389/389` tests pass.
+
 ## v0.6.11 (2026-12-14) — candidate copy-check fix, automated nightly backup, historical sources backfill & Linux CI
 
 - **Candidate copied-instructions check fixed (`checker/prompt.py`, `checker/client.py`, `checker/packages.py`):**

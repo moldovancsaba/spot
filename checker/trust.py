@@ -62,6 +62,6 @@ def support(table: dict | None, *, verdict: str, dispute_type: str | None, categ
     # the weaker of the two decides: a good decision type does not rescue a category SPOT often gets wrong
     worst = max((p[0] for p in measured_parts), key=_ORDER.__getitem__)
     evidence = "Test reference agreed with SPOT on " + "; and on ".join(text for _, text in measured_parts) + "."
-    if verdict == verdicts.NO_FLAG:
+    if verdict == verdicts.NO_FLAG and table.get("decisions"):
         evidence += " All test posts had a category from the other system; this row has none."
     return worst, evidence

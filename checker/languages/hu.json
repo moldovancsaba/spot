@@ -14,7 +14,52 @@
     "others": []
   },
   "tested_with": null,
-  "trust": null,
+  "trust": {
+    "basis": "Measured on 830 unseen held-out posts from TEV's categorised Hungarian database (client-hu-database-20261211, round hu-20261211-9933b0bba7-r2, 2026-12-13, journal 149; context-window test journal 146 confirmed identical answers at 12,288). Figures show exact category agreement per category SPOT chose (overall antisemitic vs clean agreement was 656 of 830, 79.0%). Use these to see where an expert check should look first; they are not probabilities for a single post.",
+    "source": "hu-20261211-9933b0bba7-r2 vs client-hu-database-20261211 (held-out, 830 sure posts, 2026-12-13)",
+    "human_reference": true,
+    "measured_with": {
+      "model": "qwen3.8:27b",
+      "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+      "prompt_version": "p8-hu10-fcbc2909cced",
+      "options": {
+        "temperature": 0.0,
+        "top_k": 1,
+        "think": false
+      }
+    },
+    "decisions": {},
+    "categories": {
+      "Not Antisemitic": [
+        328,
+        455
+      ],
+      "Anti-Israel": [
+        79,
+        95
+      ],
+      "Classical Antisemitism": [
+        122,
+        176
+      ],
+      "Conspiracy Theories": [
+        10,
+        61
+      ],
+      "Latent Antisemitism": [
+        7,
+        19
+      ],
+      "Holocaust Denial": [
+        4,
+        17
+      ],
+      "Anti-Judaism": [
+        2,
+        7
+      ]
+    }
+  },
   "released": [],
   "history": [
     {

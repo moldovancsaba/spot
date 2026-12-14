@@ -3073,3 +3073,33 @@ class LessonsAndJournalTests(Base):
             self.assertNotIn(dangerous, job)
         installer = ops_dir / "install-daily-backup.sh"
         self.assertEqual(subprocess.run(["/bin/sh", "-n", str(installer)]).returncode, 0)
+
+    def test_evidence_pdf_never_contains_actual_model_names_and_hu_trust_measured_without_releasing(self):
+        from pypdf import PdfReader
+        from checker import checks, client, evidence
+        hu_data = json.loads((Path(__file__).resolve().parents[1] / "languages" / "hu.json").read_text(encoding="utf-8"))
+        self.assertFalse(hu_data["tested"])
+        self.assertIsNone(hu_data["tested_with"])
+        self.assertEqual(hu_data["released"], [])
+        self.assertIsNotNone(hu_data["trust"])
+        mw = hu_data["trust"]["measured_with"]
+        # Measured test figures exist for hu10 without unlocking delivery_allowed
+        self.assertTrue(checks.matches_test(mw, mw["model"], mw["digest"], mw["prompt_version"],
+                                            {**mw["options"], "num_ctx": 12288}))
+        # Evidence PDF must never contain 'Model behind it' or actual model names
+        batch = self.batch([["1", "Simple post text here", "Not Antisemitic"]], name="ev.xlsx", language="xx")
+        rid = self.engine.plan_round(batch)
+        self.engine.run_round(rid)
+        rno = self.store.round(rid)["round_no"]
+        out_xlsx = self.settings.box_dir / "held" / "xx" / "ev.xlsx"
+        out_pdf = self.settings.box_dir / "held" / "xx" / "ev.evidence.pdf"
+        out_xlsx.parent.mkdir(parents=True, exist_ok=True)
+        info = client.build(self.store, self.settings, batch, rno, out_xlsx)
+        ver = client.verify(self.store, self.settings, batch, rno, out_xlsx, info)
+        rep = checks.evaluate(self.store, rid)
+        evidence.write(self.store, self.settings, rid, rep, out_xlsx, info, ver, out_pdf, out_xlsx.name)
+        pdf_text = "\n".join(p.extract_text() or "" for p in PdfReader(str(out_pdf)).pages)
+        self.assertNotIn("Model behind it", pdf_text)
+        self.assertNotIn(self.model.name, pdf_text)
+        self.assertNotIn("Ollama", pdf_text)
+        self.assertIn("The Judge v1", pdf_text)

@@ -113,8 +113,9 @@ def values(row, result, language: Language, roles: dict | None, checked_at: str 
     why = _why_not(codes, result)
     category = (result["category"] or "") if result is not None else ""
     in_doubt = result is not None and (verdict == verdicts.UNSURE or trust.doubtful(result))
+    measured_spec = (language.trust or {}).get("measured_with") or language.tested_with
     measured = result is not None and bool(language.trust) and checks.matches_test(
-        language.tested_with, result["model"], result["model_digest"], result["prompt_version"],
+        measured_spec, result["model"], result["model_digest"], result["prompt_version"],
         json.loads(result["options_json"]))
     v = {}
     v["Raw Category"] = v["Assigned Category"] = category if assessed else f"Not assessed: {why}"
@@ -183,7 +184,8 @@ def values(row, result, language: Language, roles: dict | None, checked_at: str 
         v["SPOT Evidence Quote"] = "No quotation shown: the model's quotation was not found in the post"
     support, evidence = ("", "")
     if result is not None and assessed:
-        measured_figures = checks.matches_test(language.tested_with, result["model"], result["model_digest"],
+        measured_spec = (language.trust or {}).get("measured_with") or language.tested_with
+        measured_figures = checks.matches_test(measured_spec, result["model"], result["model_digest"],
                                                result["prompt_version"], json.loads(result["options_json"]))
         support, evidence = trust.support(language.trust, verdict=verdict, dispute_type=result["dispute_type"],
                                           category=result["category"], measured=measured_figures,
