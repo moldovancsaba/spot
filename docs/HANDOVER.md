@@ -5,6 +5,12 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (English en1 pack implemented & dataset profiled; 150-post sample prepared)
+
+- **English dataset investigated (`spot_box/in/English_2025_Filtered_Sent to AI.xlsx`, zero post text stored):** 13,029 rows, 0 empty, 9,966 unique normalized texts (23.5% exact repeats), median 279 chars, 10.9% short (<60 chars), 189 long (>8,500 chars, max 10,003 — all fit `num_ctx=12288`), global Anglosphere social media (~98.9% English, ~1.1% non-English collector noise).
+- **English `en1` pack created (`p8-en1-b009cfccf209`, `tested: false`, unreleased):** `docs/knowledge/locales/en-INTL.md`, `checker/languages/en.language.txt` (445 words), `checker/cultures/en-INTL.txt` (353 words), `checker/languages/en.json`, and updated `docs/LANGUAGES.md`.
+- **Stratified 150-post sample prepared:** `runs/dev/en-sample-20261214/en_sample_150.xlsx` (15 short, 10 long >8,500, 25 false-alarm guards, 40 coded tropes, 60 random other); awaiting owner go-ahead to queue (~20 min model time). Live Hungarian `hu10` undisturbed (~8.7 h left).
+
 ## 2026-12-14 Europe/Budapest - Antigravity (hu10 test figures in .xlsx + zero model names in .evidence.pdf; 2026-12-14 200-row package rebuilt)
 
 - **Hungarian held-out test figures in `.xlsx` (`hu.json`, `client.py`, `trust.py`):** populated `hu.json` `trust` with the exact 830-post unseen held-out `hu10` figures (`client-hu-database-20261211`, journal `149`, `human_reference: true`, `measured_with` separate from `tested_with` so Hungarian stays unreleased). Every assessed non-unsure row now reports real `Confidence Score`, `SPOT Test Support` (`strong`/`mixed`/`weak`), and `SPOT Test Evidence` (`0` "No test figures" cells).

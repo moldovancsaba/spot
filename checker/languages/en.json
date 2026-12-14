@@ -1,0 +1,25 @@
+{
+  "code": "en",
+  "name": "English",
+  "tested": false,
+  "evidence": "Not tested yet. Dataset inspected 2026-12-14 (13,029 rows, 9,966 unique, 0 empty, 189 > 8,500 chars all fitting num_ctx=12288). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
+  "core": "p8",
+  "notes": [
+    "languages/en.language.txt",
+    "cultures/en-INTL.txt"
+  ],
+  "notes_label": "en1",
+  "countries": {
+    "main": "INTL",
+    "others": [
+      "US",
+      "GB",
+      "CA",
+      "AU"
+    ]
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": []
+}

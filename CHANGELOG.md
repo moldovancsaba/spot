@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — client package & evidence privacy fixes (2026-12-14)
+## Unreleased — client package & evidence privacy fixes + English (`en1`) pack (2026-12-14)
+
+- **English (`en`) investigation & `en1` language pack implemented (`checker/languages/en.json`, `en.language.txt`, `checker/cultures/en-INTL.txt`, `docs/knowledge/locales/en-INTL.md`, `docs/LANGUAGES.md`):**
+  - Inspected `spot_box/in/English_2025_Filtered_Sent to AI.xlsx`: 13,029 rows (0 empty, 9,966 unique = 23.5% repeats saved by reuse, 10.9% short <60 chars, 189 long >8,500 chars up to 10,003 all fitting `num_ctx=12288`), international Anglosphere social media (~98.9% English, ~1.1% non-English collector noise).
+  - Created three-layer English pack `p8-en1-b009cfccf209` (`tested: false`, unreleased) covering English coded slang (`#6mwe`, `#271k`, `109countries`, `(((echo)))`, `small hats`, `the noticing`, leetspeak), conspiracy/religious myths (ZOG, Rothschilds/Soros, Great Replacement/Kalergi, Khazar, 9/11, Talmud distortion), and false-alarm guards (quoting/reporting antisemitism, blood libel, ADL, campus/policy debates).
+  - Prepared deterministic stratified 150-post sample workbook in `runs/dev/en-sample-20261214/en_sample_150.xlsx` (ready to run on owner go-ahead; live Hungarian `hu10` undisturbed).
 
 - **Hungarian held-out test figures populated without unlocking release (`checker/languages/hu.json`, `checker/client.py`, `checker/trust.py`):**
   - Added measured `hu10` held-out test figures (`client-hu-database-20261211`, 830 unseen sure posts, journal `149`) under `trust` with `measured_with` and `human_reference: true`, while keeping `tested: false`, `tested_with: null`, `released: []` so Hungarian stays unreleased.
