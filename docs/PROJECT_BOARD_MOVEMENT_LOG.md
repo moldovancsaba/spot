@@ -170,3 +170,18 @@ Automated, scripted addition (no pre-existing card was moved, reordered, edited,
 - Same-day owner-authorized release cutover: after locking in §5 owner decisions (owner-only promote, assistant sets practice-only once expert sets arrive, `checker release --language`, German kept paused until Hungarian `hu10` completes) and committing/tagging `v0.6.10`, `#112`–`#122` are closed as completed and moved to `Done` on Project #5.
 
 Review of existing cards performed in this pass: none moved. This section is the audit record of the addition and `v0.6.10` closure; the per-card register above is unchanged.
+
+## 2026-12-14 — Owner-authorized legacy board triage (Buckets A–E)
+
+Executed by direct owner instruction ("do them") following the triage proposal after `v0.6.11` shipped:
+
+- **75 superseded pre-checker issues** labeled `superseded` and closed as `not_planned` (`moldovancsaba/spot`):
+  - **Bucket A (10 issues, not on board):** `#1`, `#2`, `#4`–`#11` (retired browser UI shell).
+  - **Bucket B (8 issues):** `#3`, `#17`, `#18`, `#20`–`#24` (pre-checker execution/backend refactor) → moved to `Declined (NEVER)` on Project #5.
+  - **Bucket C (20 issues):** `#64`–`#83` (0.5.2 audit/spec-review tasks) → moved to `Declined (NEVER)` on Project #5.
+  - **Bucket D (27 issues):** `#85`–`#111` (retired TEV Trinity & JEV multi-lane plan) → moved to `Declined (NEVER)` on Project #5.
+  - **Bucket E (10 issues):** `#50`–`#57`, `#59`, `#60` (DB-first roadmap shipped in `checker/`) → moved to `Declined (NEVER)` on Project #5.
+- **Kept open (26 issues total):**
+  - `#58` (*Add Apple-Silicon local fine-tuning with MLX LoRA and QLoRA*) in `Roadmap (LATER)` on Project #5.
+  - `#25`–`#49` (25 unscheduled `idea` issues, not on board).
+- **Verified final Project #5 state:** `Done: 17`, `Roadmap (LATER): 1` (`#58`), `Declined (NEVER): 65`, active `Todo`/`In Progress`/`Review`/`Backlog`/`IDEABANK`: `0`.

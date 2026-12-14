@@ -12,6 +12,7 @@ Historical note:
 - **Historical `sources` backfill:** added `checker sources --backfill` and backfilled all 12 historical jobs into `sources` on live.
 - **Linux CI fixed & green (`4195d93`):** `guard.py` reads `/proc/meminfo` on Linux; `Runtime contracts` green on `ubuntu-latest`.
 - **Verification:** `script/verify-contracts.sh` passes `388/388` tests (`228` checker + contract tests + `160` legacy contract regressions); cut and pushed `v0.6.11`.
+- **Project #5 legacy triage (owner-approved):** closed 75 superseded pre-checker issues as `not_planned` (`superseded`), moved 65 Project #5 cards to `Declined (NEVER)`; board now has `17` `Done`, `1` `Roadmap (LATER)` (`#58`), `65` `Declined (NEVER)`, and `0` stale active cards (`26` open repo issues total: `#58` + `#25`–`#49`).
 
 ## 2026-12-14 Europe/Budapest - Antigravity (v0.6.10 release cutover, checker release, §5 policies, German 12,288 alignment, GH issues #112-#122)
 

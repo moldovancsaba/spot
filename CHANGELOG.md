@@ -10,6 +10,7 @@
 - **Historical `sources` backfill (`checker/sources.py`, `checker/__main__.py`):**
   - Added idempotent `checker sources --backfill` and ran it on live (backfilled all 12 historical jobs including `Hungarian_2025_Filtered_Sent to AI.xlsx` and `sample_germany_full.xlsx` into **Intake → Recorded Sources**).
 - **Linux CI compatibility (`4195d93`):** added `/proc/meminfo` fallback in `checker/guard.py` and `@unittest.skipUnless(sys.platform == "darwin")` on macOS `kern.boottime` test so `Runtime contracts` passes on `ubuntu-latest`.
+- **GitHub Project #5 legacy triage (owner-approved):** labeled `superseded` and closed 75 pre-checker issues (`#1`–`#24` excl. `#12`–`#16`/`#19`, `#50`–`#57`, `#59`–`#60`, `#64`–`#111` excl. `#84`), moved 65 board cards to `Declined (NEVER)`, kept `#58` in `Roadmap (LATER)` and `#25`–`#49` open as future ideas (recorded in `docs/PROJECT_BOARD_MOVEMENT_LOG.md`).
 
 ## v0.6.10 (2026-12-14) — changes since commit `13d6b2e` (2026-11-30)
 
