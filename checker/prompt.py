@@ -178,15 +178,45 @@ def load_language(code: str, candidate: bool = False) -> Language:
 
 
 def language_for_version(code: str, prompt_version: str) -> Language | None:
-    """The live or the candidate version of a language that has this prompt version, if either has it."""
+    """The live, candidate, or historical version of a language matching this prompt version, if available on disk."""
     live = load_language(code)
     if live.prompt_version == prompt_version:
         return live
     try:
         candidate = load_language(code, candidate=True)
+        if candidate.prompt_version == prompt_version:
+            return candidate
     except UnknownLanguage:
+        pass
+    path = PACKAGE / "languages" / f"{code}.json"
+    if not path.is_file():
         return None
-    return candidate if candidate.prompt_version == prompt_version else None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for entry in reversed(data.get("history") or []):
+        if entry.get("version") and entry.get("version") != prompt_version:
+            continue
+        core = entry.get("core", data.get("core", CORE))
+        core_path = PACKAGE / "prompts" / "core" / f"{core}.txt"
+        if core != CORE and not core_path.is_file():
+            continue
+        note_files = tuple(entry.get("notes") or [])
+        if any(not (PACKAGE / name).is_file() for name in note_files):
+            continue
+        base = BASE if core == CORE else core_path.read_text(encoding="utf-8")
+        notes = entry.get("prompt_notes", data.get("prompt_notes", "")) + "".join(
+            "\n" + (PACKAGE / name).read_text(encoding="utf-8").strip() + "\n" for name in note_files
+        )
+        hist = Language(
+            code=data["code"], name=data["name"], tested=bool(data["tested"]),
+            evidence=data.get("evidence", ""), prompt_notes=notes,
+            tested_with=data.get("tested_with"), trust=data.get("trust"),
+            released=data.get("released"), core=core, base=base,
+            notes_label=entry.get("notes_label", ""), candidate=False,
+            note_files=note_files,
+        )
+        if hist.prompt_version == prompt_version:
+            return hist
+    return None
 
 
 def layer_fingerprints(language: Language) -> dict:

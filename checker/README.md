@@ -51,7 +51,7 @@ All commands run from the repository root with `.venv/bin/python -m checker`.
 | `sent PACKAGE [--recipient "..."] [--note "..."]` | outputs: marks a client package as sent by the owner (logged) |
 | `inspect FILE [--split-size 500] [--json]` | sources: previews columns, with/without category counts, duplicates, language guess, split plan and ETA before intake (zero post text) |
 | `ingest FILE --language LANG [--kind ...] [--country ...] [--sender ...] [--purpose ...]` | sources: records provenance in `sources` and queues the file, automatically splitting sheets over 500 rows into 500-row groups as one job |
-| `sources [--language LANG] [--kind KIND] [--json]` | sources: lists recorded source files with provenance and linked jobs |
+| `sources [--language LANG] [--kind KIND] [--backfill] [--json]` | sources: lists recorded source files with provenance and linked jobs (`--backfill` registers historical jobs once) |
 | `languages [--json]` | languages: every pack's live version, candidate, history, tested/released status, noise, and counts |
 | `backup [--keep 14] [--json]` | sovereignty: saves a consistent online backup of `checker.sqlite3` to `runs/checker/backups/` (keeping latest 14) |
 | `export-knowledge [--out-dir DIR] [--json]` | sovereignty: exports packs, prompts, notes, reference sets, training log, lessons, deliveries/sources metadata and model register into one dated `.zip` archive with SHA-256 manifest (zero post text) |

@@ -3017,3 +3017,59 @@ class LessonsAndJournalTests(Base):
         mem = _parse_proc_meminfo(sample)
         self.assertEqual(mem.free_pct, 50)
         self.assertAlmostEqual(mem.swap_used_gb, 1.0, places=3)
+
+    def test_client_verify_checks_copied_instructions_against_candidate_round_version(self):
+        from checker import client, loop
+        unique_phrase = (
+            "crimson lantern whispers across ancient mountain ridges while silver rivers wind "
+            "through quiet cedar valleys beneath autumn stars and distant thunder echoes softly "
+            "beyond marble towers near harbor lights"
+        )
+        loop.candidate_new(self.store, "xx", by="owner")
+        loop.candidate_edit(
+            self.store, "xx", "languages/xx.language.xx2.txt",
+            f"Language notes (Testish).\n- Baseline rule.\n- Rule note: {unique_phrase}.\n",
+            by="owner",
+        )
+        batch = self.batch([["1", "Simple neutral post text here", "Not Antisemitic"]], name="cand.xlsx", language="xx")
+        # Candidate model echoes the candidate-only note line word-for-word in its reason
+        self.model.generate = lambda p: (
+            {"quote": "Simple neutral post text here",
+             "reason": f"Matched note: {unique_phrase}.",
+             "category": "Not Antisemitic", "unsure": False}, 0.2
+        )
+        rid = self.engine.plan_round(batch, candidate=True)
+        self.engine.run_round(rid)
+        rno = self.store.round(rid)["round_no"]
+        out_path = self.settings.box_dir / "held" / "xx" / "cand_out.xlsx"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        info = client.build(self.store, self.settings, batch, rno, out_path)
+        checks = {c["name"]: c for c in client.verify(self.store, self.settings, batch, rno, out_path, info)}
+        self.assertFalse(checks["No internal instructions or file paths in the added columns"]["ok"],
+                         "Expected candidate-only copied instruction line to be caught against candidate prompt")
+
+    def test_sources_backfill_populates_historical_jobs_idempotently(self):
+        from checker import sources
+        self.batch([["1", "Post A", "Not Antisemitic"], ["2", "Post B", ""]], name="legacy_client.xlsx", language="xx")
+        self.assertEqual(sources.list_sources(self.store), [])
+        added = sources.backfill_sources(self.store, self.settings, by="owner")
+        self.assertEqual(len(added), 1)
+        self.assertEqual(added[0]["file_name"], "legacy_client.xlsx")
+        self.assertEqual(added[0]["with_category"], 1)
+        self.assertEqual(added[0]["without_category"], 1)
+        # Second call is idempotent
+        self.assertEqual(sources.backfill_sources(self.store, self.settings, by="owner"), [])
+
+    def test_daily_backup_launchd_template_and_installer(self):
+        import plistlib
+        import subprocess
+        ops_dir = Path(__file__).resolve().parents[1] / "ops"
+        template = (ops_dir / "com.spot.daily-backup.plist.template").read_text(encoding="utf-8")
+        rendered = template.replace("__REPO__", "/tmp/spot").encode("utf-8")
+        job = plistlib.loads(rendered)
+        self.assertEqual(job["Label"], "com.spot.daily-backup")
+        self.assertEqual(job["StartCalendarInterval"], {"Hour": 0, "Minute": 45})
+        for dangerous in ("RunAtLoad", "KeepAlive"):
+            self.assertNotIn(dangerous, job)
+        installer = ops_dir / "install-daily-backup.sh"
+        self.assertEqual(subprocess.run(["/bin/sh", "-n", str(installer)]).returncode, 0)

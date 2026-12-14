@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.11 (2026-12-14) — candidate copy-check fix, automated nightly backup, historical sources backfill & Linux CI
+
+- **Candidate copied-instructions check fixed (`checker/prompt.py`, `checker/client.py`, `checker/packages.py`):**
+  - `language_for_version` now resolves live, candidate, and historical note versions on disk.
+  - `client.verify` and `packages._verify_merged_workbook` now check copied instructions against the round's/results' actual `prompt_version` instruction text (precomputing n-grams once per workbook instead of per cell), fixing false passes/misses on candidate tests.
+- **Automated daily SQLite backup (`checker/ops/com.spot.daily-backup.plist.template`, `checker/ops/install-daily-backup.sh`):**
+  - Installed user-domain LaunchAgent `com.spot.daily-backup` running `spot-backup -m checker --by ops backup --keep 14` daily at `00:45` (15 min before the 01:00 reboot) so `checker doctor`'s 48 h backup check stays green automatically.
+- **Historical `sources` backfill (`checker/sources.py`, `checker/__main__.py`):**
+  - Added idempotent `checker sources --backfill` and ran it on live (backfilled all 12 historical jobs including `Hungarian_2025_Filtered_Sent to AI.xlsx` and `sample_germany_full.xlsx` into **Intake → Recorded Sources**).
+- **Linux CI compatibility (`4195d93`):** added `/proc/meminfo` fallback in `checker/guard.py` and `@unittest.skipUnless(sys.platform == "darwin")` on macOS `kern.boottime` test so `Runtime contracts` passes on `ubuntu-latest`.
+
 ## v0.6.10 (2026-12-14) — changes since commit `13d6b2e` (2026-11-30)
 
 ### 2026-12-14 — Release v0.6.10 cutover: `checker release`, §5 owner policies, German 12,288 alignment & GitHub tracking

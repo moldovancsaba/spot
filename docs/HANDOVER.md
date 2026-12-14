@@ -5,6 +5,14 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (v0.6.11: candidate copy-check fix, daily backup LaunchAgent, sources backfill, Linux CI green)
+
+- **Candidate copied-instructions check fixed (`checker/prompt.py`, `checker/client.py`, `checker/packages.py`):** `verify` and merged package verification now resolve the round's actual `prompt_version` (live, candidate, or history) and precompute n-grams once per workbook.
+- **Automated daily SQLite backup installed:** `checker/ops/com.spot.daily-backup.plist.template` + `checker/ops/install-daily-backup.sh` installed and enabled as `gui/$(id -u)/com.spot.daily-backup` (`spot-backup`, daily at `00:45`, keeping 14 backups).
+- **Historical `sources` backfill:** added `checker sources --backfill` and backfilled all 12 historical jobs into `sources` on live.
+- **Linux CI fixed & green (`4195d93`):** `guard.py` reads `/proc/meminfo` on Linux; `Runtime contracts` green on `ubuntu-latest`.
+- **Verification:** `script/verify-contracts.sh` passes `388/388` tests (`228` checker + contract tests + `160` legacy contract regressions); cut and pushed `v0.6.11`.
+
 ## 2026-12-14 Europe/Budapest - Antigravity (v0.6.10 release cutover, checker release, §5 policies, German 12,288 alignment, GH issues #112-#122)
 
 - **Owner §5 policy decisions & `checker release` landed (`v0.6.10`):**

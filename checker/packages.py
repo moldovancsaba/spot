@@ -276,7 +276,13 @@ def _verify_merged_client_xlsx(entries: list[dict], language, written: Path, inf
     check("No formulas in the added columns", not any(c.data_type == "f" for c in cells))
     check("No cell over Excel's text limit", max((len(str(c.value)) for c in cells), default=0) <= 32767)
     own_text = [str(c.value) for c in cells if c.column != start + client.COLUMNS.index("SPOT Evidence Quote")]
-    copied = sum(client._copies_instructions(v, language) for v in own_text)
+    used_versions = {
+        e["round"]["prompt_version"] for e in entries
+        if e.get("round") is not None and e["round"]["prompt_version"]
+    }
+    inst_languages = client._languages_for_versions(language.code, used_versions, language)
+    inst_runs = client._instruction_runs(inst_languages)
+    copied = sum(client._copies_instructions(v, language, runs=inst_runs) for v in own_text)
     paths = sum(bool(client.FILE_PATH.search(v)) for v in own_text)
     check("No internal instructions or file paths in the added columns", not copied and not paths,
           f"{copied} copied, {paths} file paths")

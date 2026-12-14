@@ -30,7 +30,7 @@ from . import __version__, checks, formats, trust
 from . import verdict as verdicts
 from .config import Settings
 from .export import REPORT_COLUMNS, TAXONOMY_VERSION, _comparable, _hash_of_cells, _restore
-from .prompt import Language, load_language
+from .prompt import Language, language_for_version, load_language
 from .store import Store
 
 SPOT_COLUMNS = ["SPOT Verdict", "SPOT Dispute Type", "SPOT Evidence Quote", "SPOT Quote Found",
@@ -289,13 +289,34 @@ def _shown_in(quote: str, post: str) -> bool:
     return False
 
 
-def _copies_instructions(value: str, language: Language, run: int = INSTRUCTION_RUN) -> bool:
+def _instruction_runs(languages: list[Language], run: int = INSTRUCTION_RUN) -> set[tuple[str, ...]]:
+    """Precompute all `run`-word n-grams from one or more Language fixed instruction texts."""
+    runs: set[tuple[str, ...]] = set()
+    for language in languages:
+        source = re.findall(r"\w+", language.fixed_part.lower())
+        for i in range(len(source) - run + 1):
+            runs.add(tuple(source[i:i + run]))
+    return runs
+
+
+def _languages_for_versions(code: str, versions: set[str], fallback: Language) -> list[Language]:
+    """Resolve each prompt_version to its own Language instructions, falling back to live if none match."""
+    resolved: dict[str, Language] = {}
+    for pv in sorted(v for v in versions if v):
+        lang = language_for_version(code, pv)
+        if lang is not None:
+            resolved[lang.prompt_version] = lang
+    return list(resolved.values()) if resolved else [fallback]
+
+
+def _copies_instructions(value: str, language: Language, run: int = INSTRUCTION_RUN,
+                         *, runs: set[tuple[str, ...]] | None = None) -> bool:
     """True when the text repeats `run` or more words in a row from The Judge's fixed instructions."""
     words = re.findall(r"\w+", value.lower())
     if len(words) < run:
         return False
-    source = re.findall(r"\w+", language.fixed_part.lower())
-    runs = {tuple(source[i:i + run]) for i in range(len(source) - run + 1)}
+    if runs is None:
+        runs = _instruction_runs([language], run)
     return any(tuple(words[i:i + run]) in runs for i in range(len(words) - run + 1))
 
 
@@ -387,7 +408,20 @@ def verify(store: Store, settings: Settings, batch_id: str, round_no: int, writt
     check("No formulas in the added columns", not any(c.data_type == "f" for c in cells))
     check("No cell over Excel's text limit", max((len(str(c.value)) for c in cells), default=0) <= 32767)
     own_text = [str(c.value) for c in cells if c.column != start + COLUMNS.index("SPOT Evidence Quote")]
-    copied = sum(_copies_instructions(v, language) for v in own_text)
+    round_versions = {
+        r[0] for r in store.db.execute(
+            "SELECT DISTINCT prompt_version FROM rounds WHERE batch_id=? AND round_no=?",
+            (batch_id, round_no),
+        )
+    }
+    used_round_ids = {res["round_id"] for res in latest.values() if res is not None and res["round_id"]}
+    for rid in used_round_ids:
+        rr = store.db.execute("SELECT prompt_version FROM rounds WHERE round_id=?", (rid,)).fetchone()
+        if rr:
+            round_versions.add(rr["prompt_version"])
+    inst_languages = _languages_for_versions(batch["language"], round_versions, language)
+    inst_runs = _instruction_runs(inst_languages)
+    copied = sum(_copies_instructions(v, language, runs=inst_runs) for v in own_text)
     paths = sum(bool(FILE_PATH.search(v)) for v in own_text)
     check("No internal instructions or file paths in the added columns", not copied and not paths,
           f"{copied} cells copy {INSTRUCTION_RUN} or more words in a row from The Judge's instructions; "

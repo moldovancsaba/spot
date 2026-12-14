@@ -221,6 +221,61 @@ def list_sources(store: Store, *, language: str | None = None, kind: str | None 
     return [_source_row(r) for r in rows]
 
 
+def backfill_sources(store: Store, settings: Settings, *, by: str = "owner") -> list[dict]:
+    """Register historical jobs that pre-date the sources table (idempotent; skips already-recorded jobs)."""
+    known_kinds = jobs.kinds(settings)
+    existing_jobs = {
+        r[0] for r in store.db.execute("SELECT job_id FROM sources WHERE job_id IS NOT NULL").fetchall()
+    }
+    added: list[dict] = []
+    for job in jobs.grouped(store, settings):
+        job_id = job["id"]
+        if job_id in existing_jobs:
+            continue
+        batches = [p["batch"] for p in job["parts"] if p.get("batch") is not None]
+        if not batches:
+            continue
+        bids = [b["batch_id"] for b in batches]
+        ph = ",".join("?" for _ in bids)
+        tot, blank = store.db.execute(
+            f"SELECT COUNT(*), SUM(flag_status='blank') FROM rows WHERE batch_id IN ({ph})", bids
+        ).fetchone()
+        row_count = int(tot or 0)
+        without_cat = int(blank or 0)
+        with_cat = max(0, row_count - without_cat)
+        kind = jobs.kind_of(store, job, known_kinds)
+        if kind not in SOURCE_KINDS:
+            kind = "client"
+        lang = job["language"]
+        received_at = min(int(b["created_at"]) for b in batches)
+        sha = batches[0]["file_sha256"] if not job["split"] else job_id.split("-", 1)[-1]
+        source_id = f"src-{lang}-{sha[:10]}"
+        if store.db.execute("SELECT 1 FROM sources WHERE source_id=?", (source_id,)).fetchone() is not None:
+            continue
+        sender = "client" if kind == "client" else ""
+        purpose = "backfilled from historical job"
+        with store.transaction() as db:
+            db.execute(
+                "INSERT INTO sources(source_id, file_name, file_sha256, job_id, kind, language, country, sender, "
+                "purpose, row_count, with_category, without_category, batches_created, received_at, by) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (source_id, job["name"], sha, job_id, kind, lang, "", sender, purpose,
+                 row_count, with_cat, without_cat, len(batches), received_at, by),
+            )
+        added.append(_source_row(store.db.execute("SELECT * FROM sources WHERE source_id=?", (source_id,)).fetchone()))
+    if added:
+        names = ", ".join(s["file_name"] for s in added[:6])
+        if len(added) > 6:
+            names += f" (+{len(added) - 6} more)"
+        store.journal_add(
+            "source_backfill",
+            f"Backfilled {len(added)} historical job(s) into the sources register: {names}",
+            by=by,
+            details={"count": len(added), "sources": [s["source_id"] for s in added]},
+        )
+    return added
+
+
 # ---- 3.3 Add Source (previewed intake with automatic 500-row splitting for large sheets) ----
 
 def ingest_source(store: Store, settings: Settings, path: Path, *, language: str, kind: str = "client",

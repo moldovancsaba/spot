@@ -188,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     srcs = sub.add_parser("sources", help="list recorded source files with provenance and links to jobs")
     srcs.add_argument("--language")
     srcs.add_argument("--kind", choices=list(sources.SOURCE_KINDS))
+    srcs.add_argument("--backfill", action="store_true", help="backfill historical jobs into the sources register")
     srcs.add_argument("--json", action="store_true")
     langs = sub.add_parser("languages", help="every language pack: live version, candidate, history, tested/released, noise")
     langs.add_argument("--json", action="store_true")
@@ -535,6 +536,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"received {done['source']['file_name']} ({done['mode']}, {done['groups']} group(s), job {done['job_id']})")
             return 0
         if args.command == "sources":
+            if args.backfill:
+                sources.backfill_sources(store, settings, by=args.by)
             items = sources.list_sources(store, language=args.language, kind=args.kind)
             if args.json:
                 print(json.dumps({"sources": items}, ensure_ascii=False))

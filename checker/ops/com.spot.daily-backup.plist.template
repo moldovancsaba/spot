@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.spot.daily-backup</string>
+    <key>ProgramArguments</key>
+    <array>
+        <!-- readable process name, never a bare python: see ops/install-daily-backup.sh -->
+        <string>__REPO__/.venv/bin/spot-backup</string>
+        <string>-m</string>
+        <string>checker</string>
+        <string>--by</string>
+        <string>ops</string>
+        <string>backup</string>
+        <string>--keep</string>
+        <string>14</string>
+    </array>
+    <key>WorkingDirectory</key><string>__REPO__</string>
+    <key>AssociatedBundleIdentifiers</key><array><string>com.spot.desktop</string></array>
+    <!-- 00:45 daily, 15 minutes before the 01:00 nightly restart -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>0</integer>
+        <key>Minute</key><integer>45</integer>
+    </dict>
+    <key>StandardOutPath</key><string>__REPO__/runs/checker-backup.log</string>
+    <key>StandardErrorPath</key><string>__REPO__/runs/checker-backup.err.log</string>
+</dict>
+</plist>
