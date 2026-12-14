@@ -117,6 +117,16 @@ def bad_batches_in_a_row(store: Store) -> list[str]:
         if event["kind"] == "resumed" or (event["kind"] == "report" and event["detail"] == "passed=True"):
             break
         if event["kind"] == "report":
+            # A healthy batch held only because its language/version awaits release resets the streak too.
+            rep = store.db.execute(
+                "SELECT report_json FROM reports WHERE round_id=? ORDER BY id DESC LIMIT 1",
+                (event["ref"],),
+            ).fetchone()
+            if rep is not None:
+                from . import checks
+                report = json.loads(rep[0])
+                if checks.held_reasons(report.get("checks") or [])[1] == "release":
+                    break
             continue
         if event["kind"] == "round_status" and store.db.execute(
                 "SELECT 1 FROM events WHERE kind='replaced' AND ref=?", (event["ref"],)).fetchone():

@@ -2,6 +2,10 @@
 
 ## Unreleased — client package & evidence privacy fixes + all 6 new 2025 language packs (`en1`, `ru1`, `ro1`, `es1`, `ar1`, `fr1`) (2026-12-14)
 
+- **Safeguard streak bug fixed for unreleased languages (`checker/control.py`):**
+  - `bad_batches_in_a_row` now resets the failure streak when a completed batch fails **only** `RELEASE_CHECKS` (a healthy batch on an unreleased language), preventing false 2-in-a-row safeguard pauses across stops separated by many clean batches (caught on Hungarian group 20 `hu-20261210-eaeb22162c-r5`, where 15 straight clean `hu10` groups had been skipped).
+  - Planned recovery round `hu-20261210-eaeb22162c-r6` (415 pending rows), restarted `com.spot.checker` cleanly to load the fix, resumed judging, and queued the first two 150-post sample rounds (`ar-20261214-95c2319cf5-r1` and `en-20261214-0ad7dd009e-r1`).
+
 - **All remaining 2025 languages investigated & packs implemented (`ru1`, `ro1`, `es1`, `ar1`, `fr1` — joining `de`, `hu10`, `en1`):**
   - **Russian (`p8-ru1-7f3a987c06d7`):** 4,540 rows (2,111 unique = 53.5% repeats, 153 > 8,500 chars); `ru-RU.md`, `ru.language.txt`, `ru-RU.txt`, `ru.json`; covers `жид`/`жiд`/`яхуды`/`пейсатые`/`богоизбранные`/`лохокост`/`жидомасоны`/`жидобольшевизм` & war-rhetoric false-alarm guards.
   - **Romanian (`p8-ro1-606132574476`):** 1,844 non-empty rows (1,109 unique = 39.9% repeats; 990k trailing blank rows skipped by intake); `ro-RO.md`, `ro.language.txt`, `ro-RO.txt`, `ro.json`; grounded in BOND Romania / 2004 Wiesel Commission, covering Iron Guard/Antonescu/Codreanu/Sima, `jidan`/`ovrei`, and critical news/vandalism reporting false-alarm guards.

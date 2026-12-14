@@ -1129,6 +1129,25 @@ class OperationTests(Base):
         self.assertIsNone(control.read_pause(self.settings))
         self.assertEqual(len(control.bad_batches_in_a_row(self.store)), 1)
 
+    def test_a_release_held_healthy_batch_restarts_the_bad_batches_count(self):
+        # An unreleased language (tested=False) completing cleanly resets the streak so stops many batches apart
+        # do not falsely trigger the 2-in-a-row safeguard pause.
+        from checker import control
+        b1 = self.batch([["1", "Post 1", ""]], name="p1.xlsx", language="de")
+        b2 = self.batch([["1", "Post 2", ""]], name="p2.xlsx", language="de")
+        b3 = self.batch([["1", "Post 3", ""]], name="p3.xlsx", language="de")
+        self.store.event("stopped_early", f"{b1}-r1", "early stop 1")
+        # Healthy batch held only on RELEASE_CHECKS
+        r2 = self.engine.plan_round(b2)
+        self.store.add_report(r2, False, "/tmp/held.xlsx", {
+            "checks": [
+                {"name": "round_finished", "status": "pass", "detail": ""},
+                {"name": "language_tested", "status": "fail", "detail": "not tested"},
+            ]
+        })
+        self.store.event("stopped_early", f"{b3}-r1", "early stop 2")
+        self.assertEqual(control.bad_batches_in_a_row(self.store), [b3])
+
     def test_the_worker_says_idle_as_soon_as_its_work_is_done(self):
         from checker import service as service_module
         beats, waits = [], []

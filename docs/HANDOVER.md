@@ -5,6 +5,11 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (Safeguard streak fix for unreleased languages; HU r6 planned; ar1 & en1 150-post samples running)
+
+- **Safeguard pause diagnosed & fixed (`checker/control.py::bad_batches_in_a_row`):** `hu-20261210-eaeb22162c-r5` (`pos09501-10000`) stopped early at 85/500 (`quotes not found: 8 of 85`, 9% vs 8% limit, 0 failed), and `bad_batches_in_a_row` falsely paired it with yesterday's `hu-20261210-6fc1ae76e1-r5` because all 15 clean `hu10` batches in between had `passed=False` solely on `RELEASE_CHECKS`. Fixed `bad_batches_in_a_row` to reset the streak on healthy release-only holds (with regression test); `391/391` tests pass.
+- **Worker recovered & new-language samples running:** planned `hu-20261210-eaeb22162c-r6` (415 pending rows), restarted `com.spot.checker` while paused to load the fix, resumed judging, and queued `ar-20261214-95c2319cf5-r1` (Arabic `ar1` 150-post reading/quote check) and `en-20261214-0ad7dd009e-r1` (English `en1` 150-post sample) ahead of the remaining 9 Hungarian `hu10` rounds (`3,460` rows).
+
 ## 2026-12-14 Europe/Budapest - Antigravity (All remaining 2025 languages investigated & packs implemented: ru1, ro1, es1, ar1, fr1)
 
 - **All 8 client 2025 languages now have packs in `checker/languages/`** (joining `de`, `hu10`, `en1`):
