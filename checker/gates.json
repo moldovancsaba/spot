@@ -1,0 +1,22 @@
+{
+  "_note": "Provisional limits, set from one German test on 2026-11-30 (about 200 posts) and from the failures found in the old pipeline. They catch broken behaviour, not wrong judgements. Revisit them when returned analysis arrives.",
+  "min_rows_for_share_checks": 30,
+  "_early": "While a round runs, the same limits are checked every early_check_every rows once early_check_min_rows are done, so a broken run stops instead of piling up errors. A problem needs at least early_check_min_count cases, so one unlucky row, or a few copies of one campaign post, cannot stop a run (raised 2026-12-10 from 20 rows and 3 cases: five copies of one post stopped a group). The end-of-round checks are unchanged.",
+  "early_check_min_rows": 50,
+  "early_check_every": 5,
+  "early_check_min_count": 8,
+  "max_retry_share": 0.05,
+  "max_missing_share": 0.02,
+  "max_not_assessed_share": 0.05,
+  "max_quote_not_found_share": 0.08,
+  "max_reason_chars": 600,
+  "max_long_reason_share": 0.03,
+  "max_repeated_reason_share": 0.02,
+  "repeated_reason_floor": 3,
+  "max_unsure_share": 0.3,
+  "max_category_share": {
+    "Latent Antisemitism": 0.15
+  },
+  "max_category_shift": 0.2,
+  "require_flag_column": true
+}

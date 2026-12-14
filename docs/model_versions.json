@@ -1,0 +1,17 @@
+{
+  "note": "Which exact model is behind each role name. Reports show only the role and its version number. Add a new entry (next version number) whenever the model behind a role changes; never edit an old entry.",
+  "roles": {
+    "The Judge": [
+      {"version": 1, "model": "qwen3.8:27b", "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163", "since": "2026-12-01"}
+    ],
+    "The Cleaner": [
+      {"version": 1, "model": "qwen3.8:27b", "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163", "since": "2026-12-01"}
+    ],
+    "The Shortener": [
+      {"version": 1, "model": "qwen3.8:27b", "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163", "since": "2026-12-01"}
+    ],
+    "The Healer": [
+      {"version": 1, "model": "qwen3.8:27b", "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163", "since": "2026-12-01"}
+    ]
+  }
+}

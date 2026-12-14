@@ -1,0 +1,28 @@
+Report layout restored: measured results, 2026-12-01. Counts only.
+
+Install, times from this Mac (CET)
+  restart requested 17:21:29, judging again 17:21:50 (21 s); same round, 74 -> 77 rows done, 0 failed
+  tests after copying into live checker/: 97 passed
+  reissue.py --record on the live data: 5 delivered batches, 0 failed, 2,100 rows, no post judged again
+  moved, not deleted: 6 result sheets of the 14-column layout and their 6 check files, to box/superseded/de/
+  checker doctor after the install: 9 of 9 checks ok
+
+compare_layout.py on the live out/ folder
+  real old report columns: 27; old German rows with a fingerprint to compare: 501
+  files 5; rows 2100
+  column list identical to a real old report: 5 of 5
+  sender's tab name kept: 5 of 5
+  sender cells identical to the original sheet: 2100 of 2100
+  rows also judged by the old system: 172; Row Hash equal: 172
+  details row found for the report row: 2100 of 2100
+  category filled on 2096 rows (4 rows have no post text)
+  always empty: Consensus Tier, Minority Report, Fallback Events, Judge Score, Judge Verdict,
+    Confidence Score, Soft Signal Score, Soft Signal Flags, Soft Signal Evidence, SSOT Version
+  Review Required (counted on the trial files, same saved answers): YES 156, NO 1944
+  for comparison, five old German segments (other rows): YES 1261, NO 1239
+
+First report written by the installed worker itself (not rewritten), checked 2026-12-01 after 18:17
+  report: de_flagged_pos02001-02500__spot_de-20261201-53b64d7803_r1.xlsx | folder: out | passed its checks: True | written 18:17
+  tabs: ['Minta küldeni'] | columns: 27 | old 24 columns in order: True
+  sender cells identical: 500 of 500 | details file there: True | only reports in that folder: True
+  failed checks: []

@@ -1,19 +1,8 @@
 import SwiftUI
 
 final class SpotAppLifecycleDelegate: NSObject, NSApplicationDelegate {
-    var onDidFinishLaunching: (() -> Void)?
-    var onWillTerminate: (() -> Void)?
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        onDidFinishLaunching?()
-    }
-
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        onWillTerminate?()
     }
 }
 
@@ -47,24 +36,12 @@ struct SpotDesktopApp: App {
     @StateObject private var service = SpotCoreService()
     @AppStorage("spotAppearanceMode") private var appearanceMode = SpotAppearanceMode.system.rawValue
 
-    init() {
-        let runtimeService = SpotCoreService()
-        _service = StateObject(wrappedValue: runtimeService)
-        lifecycleDelegate.onDidFinishLaunching = {
-            Task {
-                await runtimeService.bootstrapNativeRuntimeIfNeeded()
-            }
-        }
-        lifecycleDelegate.onWillTerminate = {
-            runtimeService.prepareForApplicationTermination()
-        }
-        runtimeService.startMonitoring()
-    }
-
     var body: some Scene {
         Window("{spot}", id: "workspace") {
             SpotWorkspaceView(service: service)
                 .preferredColorScheme(currentAppearance.colorScheme)
+                // reading only: the 24/7 worker runs on its own, with or without this window
+                .task { service.startMonitoring() }
         }
         .defaultSize(width: 1220, height: 860)
 
@@ -109,6 +86,30 @@ struct SpotDesktopApp: App {
                 }
                 .keyboardShortcut("5", modifiers: [.command, .shift])
 
+                Button("Show Reports Workspace") {
+                    service.navigate(to: .reports)
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut("6", modifiers: [.command, .shift])
+
+                Button("Show Outputs Workspace") {
+                    service.navigate(to: .outputs)
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut("7", modifiers: [.command, .shift])
+
+                Button("Show Training Workspace") {
+                    service.navigate(to: .training)
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut("8", modifiers: [.command, .shift])
+
+                Button("Show Languages Workspace") {
+                    service.navigate(to: .languages)
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut("9", modifiers: [.command, .shift])
+
                 Divider()
 
                 Button("Refresh Status") {
@@ -116,41 +117,34 @@ struct SpotDesktopApp: App {
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
 
-                Button("Launch {spot} runtime") {
-                    service.launchSpot()
+                Button("Pause Processing") {
+                    Task { await service.pauseProcessing() }
                 }
 
-                Button("Restart {spot} runtime") {
-                    service.restartSpot()
+                Button("Resume Processing") {
+                    Task { await service.resumeProcessing() }
                 }
 
-                Button("Stop {spot} runtime") {
-                    service.stopSpot()
+                Button("Restart {spot} service") {
+                    Task { await service.restartService() }
+                }
+
+                Button("Start {spot} service") {
+                    Task { await service.startService() }
                 }
 
                 Divider()
 
-                Button("Open Review Workspace") {
-                    service.navigate(to: .review)
-                    NSApp.activate(ignoringOtherApps: true)
+                Button("Add Sheet…") {
+                    Task { await service.pickAndSubmitWorkbook() }
                 }
 
-                Button("Open Intake Workspace") {
-                    service.navigate(to: .intake)
-                    NSApp.activate(ignoringOtherApps: true)
-                }
-
-                Button("Open Operations Workspace") {
-                    service.navigate(to: .operations)
-                    NSApp.activate(ignoringOtherApps: true)
+                Button("Open Results Folder") {
+                    service.openResultsFolder()
                 }
 
                 Button("Open Logs") {
                     service.openLogs()
-                }
-
-                Button("Open Runs Directory") {
-                    service.openRunsDirectory()
                 }
             }
         }

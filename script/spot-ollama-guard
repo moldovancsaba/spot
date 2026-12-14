@@ -1,0 +1,3 @@
+#!/bin/bash
+# Named so macOS shows what this background job is: SPOT's backup starter for the model server.
+exec /Users/Shared/Projects/spot/script/ollama-serve-guard.sh "$@"

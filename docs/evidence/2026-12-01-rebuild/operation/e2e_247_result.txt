@@ -1,0 +1,23 @@
+13:31:12 2 batches queued in /Users/Shared/Projects/spot/runs/checker-validation/e2e-247/box/backlog/de | first test_backlog_pos00073-00086.xlsx, last test_backlog_pos00087-00100.xlsx
+13:31:52 PASS worker starts on the backlog 
+13:31:52 PASS Mac is kept awake while the worker lives 
+13:31:55 PASS pause is reached 
+13:32:20 PASS no row is judged while paused (5 rows)
+13:32:20 PASS paused worker gives the model's memory back 
+13:32:21 PASS worker stops cleanly 
+13:32:21 PASS shown as paused while no worker runs 
+13:32:51 PASS pause survives a restart (state paused, 5 rows)
+13:37:14 PASS everything finishes after resume 
+13:37:14 PASS new sheet goes ahead of the waiting backlog batch ['test_backlog_pos00073-00086.xlsx', 'new_sheet.xlsx', 'test_backlog_pos00087-00100.xlsx']
+13:37:14 PASS each row has exactly one result (31, 31)
+13:37:14 seconds per new row: mean 9.3, max 27.2, n=31
+13:37:14 PASS all three results are delivered ['out/new_sheet__spot_de-20261201-8b0215b1a0_r', 'out/test_backlog_pos00073-00086__spot_de-202', 'out/test_backlog_pos00087-00100__spot_de-202']
+13:37:14 PASS result sheets carry the test support columns 
+13:37:14 verdict x test support: {'confirm/mixed': 3, 'confirm/strong': 11, 'dispute/strong': 10, 'dispute/weak': 4, 'unsure/SPOT unsure': 3}
+13:37:14 FAIL app data: idle, nothing queued (state processing)
+13:37:14 warnings and errors in the log: ['WARNING stop requested; finishing the current row']
+13:37:14 memory log lines: 0
+13:37:14 worker stderr bytes: 0
+13:37:14 RESULT: 13 of 14 checks passed
+
+[exited with code 0]

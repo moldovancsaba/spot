@@ -6,51 +6,70 @@ struct SpotSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Local access") {
-                TextField("Reviewer or operator name", text: $service.operatorActorName)
-                Picker("Role", selection: $service.operatorRole) {
-                    Text("Operator").tag("operator")
-                    Text("Reviewer").tag("reviewer")
-                    Text("Acceptance lead").tag("acceptance_lead")
-                    Text("Administrator").tag("admin")
-                }
-                SecureField("Access code (optional on this Mac)", text: $service.operatorAccessCode)
-                Text(service.authSummary).font(.caption).foregroundStyle(.secondary)
-                Button("Apply identity") { Task { await service.loginCurrentOperatorSession() } }
-            }
-
             Picker("Appearance", selection: $appearanceMode) {
                 ForEach(SpotAppearanceMode.allCases) { mode in
                     Text(mode.label).tag(mode.rawValue)
                 }
             }
-            LabeledContent("Python Binary", value: service.nativeConfig.pythonBin.isEmpty ? "Not configured" : service.nativeConfig.pythonBin)
-            LabeledContent("Runs Directory", value: service.nativeConfig.runsDir)
-            LabeledContent("Logs Directory", value: service.nativeConfig.logsDir)
-            LabeledContent("Models Home", value: service.nativeConfig.modelsHome)
-            LabeledContent("HF Home", value: service.nativeConfig.huggingFaceHome)
-            LabeledContent("HF Hub Cache", value: service.nativeConfig.huggingFaceHubCache)
-            LabeledContent("Ollama Models", value: service.nativeConfig.ollamaModelsDir)
-            LabeledContent("MLX Models Dir", value: service.nativeConfig.mlxModelsDir)
-            LabeledContent("Locked SSOT Path", value: service.nativeConfig.lockedSSOTPath)
-            LabeledContent("Port", value: "\(service.nativeConfig.port)")
-            LabeledContent("Watch Folder", value: service.nativeConfig.intakeWatchDir)
-            LabeledContent("Processed Folder", value: service.nativeConfig.intakeArchiveDir)
-            LabeledContent("Failed Folder", value: service.nativeConfig.intakeFailedDir)
-            LabeledContent("Watch Auto-Start", value: service.nativeConfig.autoStartWatchFolder ? "Enabled" : "Disabled")
-            LabeledContent("Mode", value: "Native local")
-            LabeledContent("Native Config", value: "\(NSHomeDirectory())/Library/Application Support/spot/native-runtime.env")
-            Text("Configure native runtime values in ~/Library/Application Support/spot/native-runtime.env before launching the bundled runtime. The watch folder can also be changed from Intake Workspace.")
+            Section("Local runtime") {
+                LabeledContent("Mode", value: "24/7 launch agent \(SpotCoreService.serviceName)")
+                LabeledContent("Worker", value: service.serviceRunning ? "Running" : "Not running")
+                LabeledContent("Model", value: service.snapshot?.model.name ?? "-")
+                LabeledContent("Project folder") {
+                    HStack(spacing: 8) {
+                        Text(service.repoPath).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        Button("Choose…") { Task { await service.chooseRepoFolder() } }
+                        if service.repoPath != SpotCoreService.bundledRepoPath {
+                            Button("Reset") { Task { await service.resetRepoPath() } }
+                        }
+                    }
+                }
+                Text("Saved in ~/.config/spot/app.json so moving the checkout does not require rebuilding the app.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Sovereignty & backups") {
+                HStack(spacing: 12) {
+                    Button("Save Database Backup") { Task { await service.runDatabaseBackup() } }
+                        .disabled(service.busy)
+                    Button("Export Knowledge Archive (.zip)") { Task { await service.runExportKnowledge() } }
+                        .disabled(service.busy)
+                }
+                Text("Knowledge archives include language packs, prompts, notes, reference sets, training log, lessons "
+                     + "and model register with SHA-256 fingerprints — never any client post text.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if !service.settingsMessage.isEmpty {
+                    Text(service.settingsMessage)
+                        .font(.callout)
+                        .foregroundStyle(service.settingsIsError ? Color.orange : Color.green)
+                        .textSelection(.enabled)
+                }
+            }
+            Section("Folders") {
+                if let folders = service.snapshot?.folders {
+                    path("Box", folders.box)
+                    path("Inbox", folders.inbox)
+                    path("Backlog", folders.backlog)
+                    path("Results", folders.out)
+                    path("Held", folders.held)
+                    path("Database and copies", folders.data)
+                    path("Logs", folders.logs)
+                }
+            }
+            Text("The model, prompt and limits are fixed to the tested version. Changing them holds every result until a new test passes, so they are not settings here.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            HStack {
-                Button("Open Native Config") { service.openNativeConfig() }
-                Button("Rewrite Config Template") { service.rewriteNativeConfigTemplate() }
-                Button("Reload Config") { service.reloadNativeConfig() }
-            }
         }
         .formStyle(.grouped)
         .padding(20)
-        .frame(minWidth: 760, minHeight: 480)
+        .frame(minWidth: 760, minHeight: 560)
+    }
+
+    private func path(_ title: String, _ value: String) -> some View {
+        LabeledContent(title) {
+            HStack {
+                Text(value).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                Button("Open") { service.openFolder(value) }
+            }
+        }
     }
 }

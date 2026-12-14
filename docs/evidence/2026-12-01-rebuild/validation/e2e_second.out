@@ -1,0 +1,4 @@
+heartbeat: {"pid": 3456, "updated_at": 1796072795, "state": "processing", "round": "de-20261130-94bf9605c0-r1", "done": 197, "failed": 0, "total": 197}
+1 batches
+- de-20261130-94bf9605c0  heldout_197.xlsx  rows 197  warnings []
+    round 1 [all] complete: done 197, failed 0, pending 0  checks passed -> /Users/Shared/Projects/spot/runs/checker-validation/box/out/de/heldout_197__spot_de-20261130-94bf9605c0_r1.xlsx

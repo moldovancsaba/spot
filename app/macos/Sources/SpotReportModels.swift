@@ -1,161 +1,337 @@
 import Foundation
 
-struct SpotCaseRecord: Decodable {
-    let caseToken: String
-    let outcome: String
-    let humanCategory: String?
-    let reviewer: String?
-    let reviewedAt: Int?
-    let decisionID: String?
-    let decisionNote: String
-    let canExport: Bool
-    let decisionStale: Bool
-    let reviewReasons: [String]?
-    let automaticChecks: [String]?
-    let analysisHistory: [SpotAnalysisRevision]?
-    let automaticReport: SpotAutomaticReport?
-    enum CodingKeys: String, CodingKey {
-        case caseToken = "case_token", outcome, humanCategory = "human_category", reviewer
-        case reviewedAt = "reviewed_at", decisionID = "decision_id", decisionNote = "decision_note"
-        case canExport = "can_export", decisionStale = "decision_stale", reviewReasons = "review_reasons"
-        case automaticChecks = "automatic_checks", analysisHistory = "analysis_history", automaticReport = "automatic_report"
-    }
-    var label: String {
-        switch outcome {
-        case "ai_reported": "Automatic AI report - unconfirmed"
-        case "automatic_pending": "Automatic checks pending"
-        case "automatic": "Processed automatically — no review needed"
-        case "confirmed_threat": "Confirmed threat"
-        case "false_alarm": "Not antisemitic"
-        default: decisionID == nil ? "Needs your review" : "Needs follow-up"
-        }
+// Rows, reports, batch operations and health checks, as the `checker` commands return them.
+
+struct SpotRowSummary: Decodable, Identifiable {
+    let batchID: String
+    let rowNo: Int
+    let position: Int
+    let itemID: String
+    let theirFlag: String
+    let verdict: String
+    let disputeType: String?
+    let category: String?
+    let support: String
+    let quoteFound: Int?
+    let excerpt: String
+    let version: String?
+    var id: String { "\(batchID)#\(rowNo)" }
+
+    private enum CodingKeys: String, CodingKey {
+        case position, verdict, category, support, excerpt, version
+        case batchID = "batch_id"
+        case rowNo = "row_no"
+        case itemID = "item_id"
+        case theirFlag = "their_flag"
+        case disputeType = "dispute_type"
+        case quoteFound = "quote_found"
     }
 }
 
-struct SpotCasePage: Decodable {
+struct SpotRowsPage: Decodable {
+    let jobID: String
+    let view: String
     let total: Int
     let offset: Int
-    let rows: [SpotReviewRowPreview]
-    let counts: SpotReviewBucketCounts
-    let recheck: SpotAutomaticRecheck?
-}
+    let limit: Int
+    let viewCounts: [String: Int]
+    let theirOptions: [String]
+    let versionOptions: [String]?
+    let categoryOptions: [String]?
+    let filterVersion: String?
+    let filterCategory: String?
+    let rows: [SpotRowSummary]
 
-struct SpotCaseSummary: Decodable {
-    let total: Int
-    let confirmedThreats: Int
-    let falseAlarms: Int
-    let unresolved: Int
-    let automatic: Int
-    let automaticPending: Int
-    let reporting: Int
-    let failedAnalysis: Int
-    enum CodingKeys: String, CodingKey {
-        case total, automatic, reporting, confirmedThreats = "confirmed_threats", falseAlarms = "false_alarms", unresolved
-        case failedAnalysis = "failed_analysis", automaticPending = "automatic_pending"
+    private enum CodingKeys: String, CodingKey {
+        case view, total, offset, limit, rows
+        case jobID = "job_id"
+        case viewCounts = "view_counts"
+        case theirOptions = "their_options"
+        case versionOptions = "version_options"
+        case categoryOptions = "category_options"
+        case filterVersion = "filter_version"
+        case filterCategory = "filter_category"
     }
 }
 
-struct SpotEvaluationCategory: Decodable {
-    let support: Int
-    let correct: Int
-    let precision: Double?
-    let recall: Double?
-    let f1: Double
-}
-
-struct SpotEvaluationReport: Decodable {
-    let sampleRows: Int
-    let matchesReference: Int
-    let referenceAgreementPercent: Double
-    let failedAnalysisRows: Int
-    let missingOutputRows: Int
-    let macroF1: Double?
-    let perCategory: [String: SpotEvaluationCategory]?
-    let limitations: [String]?
-    enum CodingKeys: String, CodingKey {
-        case sampleRows = "sample_rows", matchesReference = "matches_reference"
-        case referenceAgreementPercent = "reference_agreement_percent", failedAnalysisRows = "failed_analysis_rows"
-        case missingOutputRows = "missing_output_rows", macroF1 = "macro_f1", perCategory = "per_category", limitations
-    }
-}
-
-struct SpotRunReports: Decodable {
-    let summary: SpotCaseSummary
-    let evaluation: SpotEvaluationReport?
-    let exports: [SpotThreatReportExport]?
-    let automaticExports: [SpotAutomaticReportExport]?
-    enum CodingKeys: String, CodingKey { case summary, evaluation, exports, automaticExports = "automatic_exports" }
-}
-
-struct SpotThreatReportExport: Decodable, Identifiable {
-    let reportID: String
-    let rowIndex: Int
-    let createdAt: Int
-    let actor: String
-    let isCurrent: Int
-    var id: String { reportID }
-    enum CodingKeys: String, CodingKey {
-        case reportID = "report_id", rowIndex = "row_index", createdAt = "created_at", actor, isCurrent = "is_current"
-    }
-}
-
-struct SpotReviewBucketCounts: Decodable {
-    let total: Int
-    let waiting: Int
-    let followUp: Int
-    let confirmedThreat: Int
-    let falseAlarm: Int
-    let automatic: Int
-    let automaticPending: Int
-    let reporting: Int
-    static let empty = SpotReviewBucketCounts(total: 0, waiting: 0, followUp: 0, confirmedThreat: 0, falseAlarm: 0, automatic: 0, automaticPending: 0, reporting: 0)
-    var reviewed: Int { followUp + confirmedThreat + falseAlarm }
-    func count(_ bucket: String) -> Int {
-        switch bucket { case "waiting": waiting; case "follow_up": followUp; case "confirmed_threat": confirmedThreat; case "false_alarm": falseAlarm; case "automatic": automatic; case "automatic_pending": automaticPending; case "reporting": reporting; default: total }
-    }
-    enum CodingKeys: String, CodingKey {
-        case total, waiting, automatic, reporting, automaticPending = "automatic_pending", followUp = "follow_up", confirmedThreat = "confirmed_threat", falseAlarm = "false_alarm"
-    }
-}
-
-struct SpotAutomaticRecheck: Decodable {
-    let state: String
-    let total: Int
-    let processed: Int
-    let resolved: Int
-    let remaining: Int
-}
-struct SpotAnalysisRevision: Decodable, Identifiable {
-    let revisionID: String
-    let previousCategory: String
-    let newCategory: String
-    let previousFlags: [String]
-    let newFlags: [String]
-    var id: String { revisionID }
-    enum CodingKeys: String, CodingKey {
-        case revisionID = "revision_id", previousCategory = "previous_category", newCategory = "new_category"
-        case previousFlags = "previous_flags", newFlags = "new_flags"
-    }
-}
-
-struct SpotAutomaticFinding: Decodable {
-    let stage: String
+struct SpotRowAnswer: Decodable, Identifiable {
+    let round: Int
+    let resultID: String
+    let verdict: String
+    let disputeType: String?
+    let category: String?
+    let quote: String?
+    let quoteFound: Int?
+    let reason: String?
+    let notes: [String]
+    let support: String
+    let supportEvidence: String
+    let seconds: Double?
+    let reused: Bool
     let model: String
-    let category: String
-    let confidence: Double
+    let modelDigest: String
+    let promptVersion: String
+    let checkedAt: Int
+    var id: String { resultID }
+
+    private enum CodingKeys: String, CodingKey {
+        case round, verdict, category, quote, reason, notes, support, seconds, reused, model
+        case resultID = "result_id"
+        case disputeType = "dispute_type"
+        case quoteFound = "quote_found"
+        case supportEvidence = "support_evidence"
+        case modelDigest = "model_digest"
+        case promptVersion = "prompt_version"
+        case checkedAt = "checked_at"
+    }
 }
-struct SpotAutomaticReport: Decodable {
-    let reportID: String?
-    let state: String
-    let lastError: String?
-    let findings: [SpotAutomaticFinding]
-    enum CodingKeys: String,CodingKey { case reportID = "report_id",state,lastError = "last_error",findings }
+
+struct SpotRowFailure: Decodable, Identifiable {
+    let round: Int
+    let status: String
+    let attempts: Int
+    let error: String
+    var id: Int { round }
 }
-struct SpotAutomaticReportExport: Decodable,Identifiable {
-    let reportID: String
-    let rowIndex: Int
+
+struct SpotRowDetail: Decodable {
+    let batchID: String
+    let batchName: String
+    let rowNo: Int
+    let itemID: String
+    let text: String
+    let theirRaw: String
+    let theirFlag: String
+    let deliveredFile: String?
+    let testBasis: String
+    let answers: [SpotRowAnswer]
+    let failures: [SpotRowFailure]
+
+    private enum CodingKeys: String, CodingKey {
+        case text, answers, failures
+        case batchID = "batch_id"
+        case batchName = "batch_name"
+        case rowNo = "row_no"
+        case itemID = "item_id"
+        case theirRaw = "their_raw"
+        case theirFlag = "their_flag"
+        case deliveredFile = "delivered_file"
+        case testBasis = "test_basis"
+    }
+}
+
+struct SpotFlagLine: Decodable, Identifiable {
+    let theirFlag: String
+    let rows: Int
+    let verdicts: [String: Int]
+    let spotCategories: [String: Int]
+    var id: String { theirFlag }
+
+    private enum CodingKeys: String, CodingKey {
+        case rows, verdicts
+        case theirFlag = "their_flag"
+        case spotCategories = "spot_categories"
+    }
+}
+
+struct SpotTestFigure: Decodable, Identifiable {
+    let group: String
+    let name: String
+    let agreed: Int
+    let cases: Int
+    let level: String
+    var id: String { group + name }
+}
+
+struct SpotTestReport: Decodable {
+    let basis: String
+    let evidence: String
+    let figures: [SpotTestFigure]
+    let tested: Bool
+    let promptVersion: String
+
+    private enum CodingKeys: String, CodingKey {
+        case basis, evidence, figures, tested
+        case promptVersion = "prompt_version"
+    }
+}
+
+struct SpotResultFile: Decodable, Identifiable {
+    let batchID: String
+    let name: String
+    let first: Int
+    let round: Int
+    let path: String
+    let delivered: Bool
+    let checksFailed: [String]
+    let at: Int
+    let reasons: [String]?
+    let hold: String?
+    var id: String { path }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, first, round, path, delivered, at, reasons, hold
+        case batchID = "batch_id"
+        case checksFailed = "checks_failed"
+    }
+}
+
+struct SpotJobReport: Decodable {
+    let jobID: String
+    let name: String
+    let processed: Int
+    let counts: SpotCounts
+    let byTheirFlag: [SpotFlagLine]
+    let test: SpotTestReport
+    let files: [SpotResultFile]
+    let liveVersion: String?
+    let liveRows: Int?
+    let olderRows: Int?
+    let filterVersion: String?
+    let filterCategory: String?
+    let versionOptions: [String]?
+    let categoryOptions: [String]?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, processed, counts, test, files
+        case liveVersion = "live_version"
+        case liveRows = "live_rows"
+        case olderRows = "older_rows"
+        case filterVersion = "filter_version"
+        case filterCategory = "filter_category"
+        case versionOptions = "version_options"
+        case categoryOptions = "category_options"
+        case jobID = "job_id"
+        case byTheirFlag = "by_their_flag"
+    }
+}
+
+struct SpotCheck: Decodable, Identifiable {
+    let name: String
+    let status: String
+    let detail: String
+    let label: String?
+    var id: String { name }
+}
+
+struct SpotRoundEvent: Decodable {
+    let at: Int
+    let kind: String
+    let detail: String
+}
+
+struct SpotRound: Decodable, Identifiable {
+    let round: Int
+    let roundID: String
+    let selector: String
+    let status: String
+    let fresh: Bool
+    let done: Int
+    let failed: Int
+    let pending: Int
     let createdAt: Int
-    let isCurrent: Int
-    var id: String { reportID }
-    enum CodingKeys: String,CodingKey { case reportID = "report_id",rowIndex = "row_index",createdAt = "created_at",isCurrent = "is_current" }
+    let delivered: Bool?
+    let checks: [SpotCheck]
+    let events: [SpotRoundEvent]
+    var id: String { roundID }
+
+    private enum CodingKeys: String, CodingKey {
+        case round, selector, status, fresh, done, failed, pending, delivered, checks, events
+        case roundID = "round_id"
+        case createdAt = "created_at"
+    }
+}
+
+struct SpotArtifactItem: Decodable, Identifiable {
+    let name: String
+    let path: String
+    let purpose: String
+    let bytes: Int
+    var id: String { path }
+}
+
+struct SpotBatchDetail: Decodable {
+    let batchID: String
+    let name: String
+    let language: String
+    let rows: Int
+    let receivedAt: Int
+    let fileSHA256: String
+    let warnings: [String]
+    let rounds: [SpotRound]
+    let artifacts: [SpotArtifactItem]
+
+    private enum CodingKeys: String, CodingKey {
+        case name, language, rows, warnings, rounds, artifacts
+        case batchID = "batch_id"
+        case receivedAt = "received_at"
+        case fileSHA256 = "file_sha256"
+    }
+}
+
+struct SpotHealthItem: Decodable, Identifiable {
+    let name: String
+    let ok: Bool
+    let detail: String
+    var id: String { name }
+}
+
+struct SpotHealthReport: Decodable {
+    let ok: Bool
+    let checks: [SpotHealthItem]
+}
+
+
+// MARK: - Outputs & Deliveries (Phase 4)
+
+struct SpotDeliveryFile: Decodable, Identifiable {
+    let name: String
+    let role: String
+    let sha256: String
+    let bytes: Int
+    var id: String { name }
+}
+
+struct SpotDelivery: Decodable, Identifiable {
+    let packageID: String
+    let jobID: String?
+    let jobName: String
+    let language: String
+    let kind: String
+    let version: String
+    let rowsSpec: String
+    let rowCount: Int
+    let folder: String
+    let folderExists: Bool
+    let files: [SpotDeliveryFile]
+    let dataSHA256: String
+    let heldUnreleased: Bool
+    let builtAt: Int
+    let builtBy: String
+    let sentAt: Int?
+    let sentBy: String?
+    let recipient: String
+    let note: String
+    let backfilled: Bool
+    var id: String { packageID }
+
+    private enum CodingKeys: String, CodingKey {
+        case language, kind, version, folder, files, recipient, note, backfilled
+        case packageID = "package_id"
+        case jobID = "job_id"
+        case jobName = "job_name"
+        case rowsSpec = "rows_spec"
+        case rowCount = "row_count"
+        case folderExists = "folder_exists"
+        case dataSHA256 = "data_sha256"
+        case heldUnreleased = "held_unreleased"
+        case builtAt = "built_at"
+        case builtBy = "built_by"
+        case sentAt = "sent_at"
+        case sentBy = "sent_by"
+    }
+}
+
+struct SpotDeliveriesResponse: Decodable {
+    let deliveries: [SpotDelivery]
 }

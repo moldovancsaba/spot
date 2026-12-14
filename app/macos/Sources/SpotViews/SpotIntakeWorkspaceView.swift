@@ -7,199 +7,227 @@ struct SpotIntakeWorkspaceView: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Intake And Run Start")
+                    Text("Intake & Sources")
                         .font(.title2)
                         .fontWeight(.semibold)
-                    Text("Accepted workbook intake and native run launch.")
+                    Text("Inspect sheets before intake, record provenance, and auto-split large sheets into 500-row groups.")
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Intake Workbook") {
-                    Task { await service.pickAndIntakeWorkbook() }
-                }
+                Button("Choose Sheet to Preview…") { Task { await service.chooseSourceFile() } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(service.busy || service.inspectingSource)
                 Button("Refresh Intake") {
-                    Task { await service.refreshUploads() }
+                    Task {
+                        await service.refreshRuntimeSnapshot()
+                        await service.loadSources()
+                    }
                 }
             }
 
-            GroupBox("Run Start") {
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                    GridRow {
-                        Text("Run ID").foregroundStyle(.secondary)
-                        TextField("run-...", text: $service.newRunID)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    GridRow {
-                        Text("Language").foregroundStyle(.secondary)
-                        TextField("de", text: $service.startLanguage)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    GridRow {
-                        Text("Review Mode").foregroundStyle(.secondary)
-                        Picker("Review Mode", selection: $service.startReviewMode) {
-                            Text("Automatic · review exceptions").tag("partial")
-                            Text("Manual review · every post").tag("full")
-                        }
-                        .pickerStyle(.menu)
-                    }
-                    GridRow {
-                        Text("Limit").foregroundStyle(.secondary)
-                        TextField("optional", text: $service.startLimit)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    GridRow {
-                        Text("Selected Upload").foregroundStyle(.secondary)
-                        if service.availableUploads.isEmpty {
-                            Text("No intake records loaded.")
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Picker("Selected Upload", selection: $service.selectedUploadID) {
-                                ForEach(service.availableUploads) { upload in
-                                    Text(uploadLabel(upload)).tag(upload.uploadID)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                        }
-                    }
-                }
-
-                HStack {
-                    Button("Start Run") {
-                        Task { await service.startRunFromSelectedUpload() }
-                    }
-                    .disabled(service.selectedUploadID.isEmpty)
-                    if !service.uploadMessage.isEmpty {
-                        Text(service.uploadMessage)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.top, 12)
+            if !service.sourceMessage.isEmpty {
+                Text(service.sourceMessage)
+                    .font(.callout)
+                    .foregroundStyle(service.sourceIsError ? Color.orange : Color.green)
+                    .textSelection(.enabled)
             }
+
+            addSourceBox
+            sourcesHistoryBox
 
             GroupBox("Watch Folder Automation") {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Drop `.xlsx` files into the inbox folder and {spot} will queue them automatically. Successfully queued files move to processed; failures move to failed.")
+                    Text("Drop `.xlsx` files into a language folder inside the inbox. Accepted files move to done; files that cannot be read move to failed with the reason.")
                         .foregroundStyle(.secondary)
-                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                        GridRow {
-                            Text("Inbox Folder").foregroundStyle(.secondary)
-                            Text(service.nativeConfig.intakeWatchDir)
-                                .textSelection(.enabled)
-                        }
-                        GridRow {
-                            Text("Processed Folder").foregroundStyle(.secondary)
-                            Text(service.nativeConfig.intakeArchiveDir)
-                                .textSelection(.enabled)
-                        }
-                        GridRow {
-                            Text("Failed Folder").foregroundStyle(.secondary)
-                            Text(service.nativeConfig.intakeFailedDir)
-                                .textSelection(.enabled)
+                    if let folders = service.snapshot?.folders {
+                        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+                            folderRow("Inbox Folder", folders.inbox)
+                            folderRow("Backlog Folder", folders.backlog)
+                            folderRow("Done Folder", folders.done)
+                            folderRow("Failed Folder", folders.failed)
+                            folderRow("Results Folder", folders.out)
+                            folderRow("Held Folder", folders.held)
                         }
                     }
-
-                    Toggle(
-                        "Automatically start the next watched workbook when the runtime is free",
-                        isOn: Binding(
-                            get: { service.nativeConfig.autoStartWatchFolder },
-                            set: { service.setAutoStartWatchFolder($0) }
-                        )
-                    )
-
-                    Text(service.watchFolderStatus)
-                        .foregroundStyle(.secondary)
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: 10) {
-                            folderSelectorRow(
-                                title: "Set Inbox Folder",
-                                path: service.nativeConfig.intakeWatchDir,
-                                chooseAction: service.chooseWatchFolder
-                            )
-                            folderSelectorRow(
-                                title: "Set Processed Folder",
-                                path: service.nativeConfig.intakeArchiveDir,
-                                chooseAction: service.chooseProcessedFolder
-                            )
-                            folderSelectorRow(
-                                title: "Set Failed Folder",
-                                path: service.nativeConfig.intakeFailedDir,
-                                chooseAction: service.chooseFailedFolder
-                            )
-                        }
-                    }
-
-                    HStack {
-                        Button("Open Inbox Folder") {
-                            service.openWatchFolder()
-                        }
-                        Button("Open Processed Folder") {
-                            service.openProcessedIntakeFolder()
-                        }
-                        Button("Open Failed Folder") {
-                            service.openFailedIntakeFolder()
-                        }
-                        Button("Scan Now") {
-                            Task { await service.triggerWatchedFolderScan() }
-                        }
+                    if let queue = service.snapshot?.queue {
+                        Text("\(queue.inboxFiles) new sheet(s) waiting · \(queue.backlogFiles) backlog batch(es) · \(SpotFormat.int(queue.backlogRows)) backlog rows")
+                            .foregroundStyle(.secondary)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             GroupBox("Intake Queue") {
-                if service.availableUploads.isEmpty {
+                Picker("Show", selection: $service.jobKindFilter) {
+                    Text("Client work").tag("client")
+                    Text("Training and samples").tag("other")
+                    Text("All").tag("all")
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 420)
+                if service.visibleJobs.isEmpty {
                     ContentUnavailableView(
-                        "No intake records",
+                        "No sheets yet",
                         systemImage: "tray",
-                        description: Text("Intake a workbook to create an accepted upload record that can be started as a native run.")
+                        description: Text("Add a sheet to start checking its flags.")
                     )
                 } else {
-                    List(service.availableUploads, selection: $service.selectedUploadID) { upload in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(upload.filename ?? upload.uploadID)
-                                    .font(.headline)
-                                Spacer()
-                                Text(upload.status ?? "unknown")
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(upload.uploadID)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            if let message = upload.message, !message.isEmpty {
-                                Text(message)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
+                    List {
+                        ForEach(service.visibleJobs) { job in
+                            Section("\(job.name) — \(job.partsTotal) batch(es), \(SpotFormat.int(job.totalRows)) rows") {
+                                ForEach(job.parts) { part in
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(part.file).lineLimit(1).truncationMode(.middle)
+                                            Text(part.label)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        if part.batchID != nil {
+                                            Text("\(part.done)/\(part.rows)").foregroundStyle(.secondary)
+                                        }
+                                        Text(part.outcome == "held_for_release" ? "held until released" : SpotFormat.outcome(part.outcome))
+                                            .foregroundStyle(part.outcome == "queued" ? .secondary : SpotFormat.stateTint(part.outcome))
+                                            .frame(width: 150, alignment: .trailing)
+                                        Button("Open") { if let id = part.batchID { service.openBatch(id) } }
+                                            .disabled(part.batchID == nil)
+                                    }
+                                    .padding(.vertical, 2)
+                                }
                             }
                         }
-                        .padding(.vertical, 4)
-                        .tag(upload.uploadID)
                     }
                     .listStyle(.inset)
+                    .frame(minHeight: 320)
                 }
             }
-
-            Spacer()
         }
         .padding(24)
         .frame(minWidth: 980, minHeight: 720)
+        .task { if service.sourcesList == nil { await service.loadSources() } }
     }
 
-    private func uploadLabel(_ upload: SpotUploadRecord) -> String {
-        "\(upload.filename ?? upload.uploadID) · \(upload.status ?? "unknown")"
-    }
+    // MARK: - Add Source (Steps 3.1-3.3)
 
-    @ViewBuilder
-    private func folderSelectorRow(title: String, path: String, chooseAction: @escaping () -> Void) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Button(title, action: chooseAction)
-            Button(path) {
-                service.openFolder(at: path)
+    private var addSourceBox: some View {
+        GroupBox("Add Source (preview before intake)") {
+            VStack(alignment: .leading, spacing: 12) {
+                if service.inspectingSource {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Inspecting \(service.sourceFile?.lastPathComponent ?? "sheet")… (no post text is logged)")
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let preview = service.sourceInspect {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(preview.fileName).font(.headline)
+                            Spacer()
+                            Text("SHA-256: \(preview.fileSHA256.prefix(12))…")
+                                .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                            Button("Clear") {
+                                service.sourceFile = nil
+                                service.sourceInspect = nil
+                            }
+                        }
+                        Text("\(SpotFormat.int(preview.rows)) rows · \(SpotFormat.int(preview.uniqueTexts)) unique · "
+                             + "\(SpotFormat.int(preview.duplicates)) duplicates · "
+                             + (preview.willSplit
+                                ? "auto-splits into \(preview.groups) groups of \(preview.splitSize)"
+                                : "1 batch (inbox, ahead of backlog)")
+                             + " · est. ~\(SpotFormat.duration(preview.estimatedSeconds)) at \(String(format: "%.1f", preview.secondsPerRow)) s/row")
+                            .font(.callout)
+                        Text(preview.flagSummary)
+                            .font(.callout)
+                            .foregroundStyle(preview.hasFlagColumn && preview.withCategory > 0 ? Color.primary : Color.orange)
+                        Text("Columns found: " + preview.columns.sorted { $0.key < $1.key }
+                            .map { "\($0.key)='\($0.value)'" }.joined(separator: ", "))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text("Language guess: \(preview.languageGuess.name) (\(preview.languageGuess.code ?? "?") · \(preview.languageGuess.confidence) confidence)")
+                            .font(.caption).foregroundStyle(.teal)
+                    }
+                    Divider()
+                    HStack(spacing: 12) {
+                        Picker("Language", selection: $service.uploadLanguage) {
+                            ForEach(service.snapshot?.languages ?? []) { language in
+                                Text(language.name
+                                     + ((language.paused ?? false) ? " (paused)" : "")
+                                     + (language.tested ? "" : " (not released)")).tag(language.code)
+                            }
+                        }
+                        .frame(width: 240)
+                        Picker("Kind", selection: $service.sourceKind) {
+                            Text("Client job").tag("client")
+                            Text("Training test").tag("training")
+                            Text("Sample").tag("sample")
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 280)
+                    }
+                    HStack(spacing: 12) {
+                        TextField("Country (e.g. HU, DE)", text: $service.sourceCountry).frame(width: 170)
+                        TextField("Sender (e.g. TEV)", text: $service.sourceSender).frame(width: 180)
+                        TextField("Purpose note (optional)", text: $service.sourcePurpose)
+                    }
+                    HStack {
+                        Button(preview.willSplit ? "Confirm & Split into \(preview.groups) Groups" : "Confirm & Queue in Inbox") {
+                            Task { await service.confirmIngestSource() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(service.busy || service.uploadLanguage.isEmpty)
+                        Text("Records the source fingerprint and metadata in the sources register and training log.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("Click 'Choose Sheet to Preview…' to inspect any .xlsx workbook before queuing: detected columns, "
+                         + "with/without category counts, duplicates, language guess, and time estimate. Large sheets over "
+                         + "500 rows are split automatically into 500-row groups as one job.")
+                        .foregroundStyle(.secondary)
+                }
             }
-            .buttonStyle(.link)
-            .lineLimit(1)
-            .help(path)
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var sourcesHistoryBox: some View {
+        GroupBox("Recorded sources") {
+            VStack(alignment: .leading, spacing: 8) {
+                if let list = service.sourcesList, !list.isEmpty {
+                    ForEach(list.prefix(12)) { src in
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(src.fileName) (\(src.language)\(src.country.isEmpty ? "" : "/\(src.country)")) · \(src.kind)")
+                                    .font(.callout).bold()
+                                Text("\(SpotFormat.int(src.rowCount)) rows (\(SpotFormat.int(src.withCategory)) with category, "
+                                     + "\(SpotFormat.int(src.withoutCategory)) without) · \(src.batchesCreated) group(s) · "
+                                     + "\(SpotFormat.date(src.receivedAt))"
+                                     + (src.sender.isEmpty ? "" : " · sender: \(src.sender)")
+                                     + (src.purpose.isEmpty ? "" : " · \(src.purpose)"))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if let jid = src.jobID {
+                                Text(jid).font(.system(.caption2, design: .monospaced)).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } else {
+                    Text(service.loadingSources ? "Loading sources…" : "No sources recorded via Add Source yet.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func folderRow(_ title: String, _ path: String) -> some View {
+        GridRow {
+            Text(title).foregroundStyle(.secondary)
+            Text(path).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+            Button("Open") { service.openFolder(path) }
         }
     }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.spot.checker</string>
+    <key>ProgramArguments</key>
+    <array>
+        <!-- a readable name, never a bare python: see ops/install-service.sh -->
+        <string>__REPO__/.venv/bin/spot-checker</string>
+        <string>-m</string>
+        <string>checker</string>
+        <string>watch</string>
+    </array>
+    <key>WorkingDirectory</key><string>__REPO__</string>
+    <!-- lets macOS group the service with the spot app in Login Items, where it supports that -->
+    <key>AssociatedBundleIdentifiers</key><array><string>com.spot.desktop</string></array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>ThrottleInterval</key><integer>30</integer>
+    <!-- let the row in progress finish before launchd forces the process to end -->
+    <key>ExitTimeOut</key><integer>120</integer>
+    <!-- the worker writes its own size-limited log; only startup crashes land here -->
+    <key>StandardOutPath</key><string>/dev/null</string>
+    <key>StandardErrorPath</key><string>__REPO__/runs/checker-launchd.err.log</string>
+</dict>
+</plist>

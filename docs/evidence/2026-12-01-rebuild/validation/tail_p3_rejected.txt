@@ -1,0 +1,9 @@
+
+Return JSON with these keys in this order:
+"quote": ONE continuous passage of at most 25 words, copied from the post exactly as written, including its spelling mistakes and punctuation. Pick the passage that matters most. Never join separate passages, never use "..." and never correct anything.
+"analysis": your working notes before deciding, at most 90 words: what the author says or endorses, as opposed to what they only report or quote, then test the one or two most plausible categories against the rules.
+"category": one of the seven categories
+"reason": at most two short sentences in English, at most 45 words in total, saying what the author expresses and why that does or does not fit the chosen category. State the conclusion only.
+"unsure": true if you have real doubt, or the post cannot be judged without the post it replies to, a link or an image
+
+POST (JSON string): 

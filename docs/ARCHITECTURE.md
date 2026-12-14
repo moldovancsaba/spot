@@ -1,94 +1,99 @@
 # {spot} Architecture
 
-Local, deterministic, auditable antisemitism classification with three-lane verification, a trained
-judge, and continuous gated learning. Workspace `0.5.3`, taxonomy `taxonomy-v0.3`.
+Current system since 2026-12-01. The previous three-lane pipeline is described in
+[`retired-0.5.2/ARCHITECTURE.md`](retired-0.5.2/ARCHITECTURE.md); its code is still in `src/` and `backend/`
+but nothing runs it.
 
-## Components and supervision
+{spot} receives another system's antisemitism flags and checks them. One local model judges each post
+**without seeing the flag**; code compares the two, and the sheet goes back in the established report layout:
+the sender's sheet plus the 24 columns SPOT has always added. The comparison itself is in a separate details file.
 
-| Component | What it is | Supervisor |
+## Processes on this Mac
+
+| Process (name shown by macOS) | Job | What it does | Supervisor |
+|---|---|---|---|
+| `spot-checker` | `com.spot.checker` | the only worker: intake, judging, checks, export | launchd, starts at login, restarted if it ends |
+| `Ollama` | the Ollama app's login item | serves `qwen3.8:27b` on 127.0.0.1:11434 | Ollama app |
+| `spot-ollama-guard` | `com.ollama.serve` | keeper of the model server, run every 30 s: keeps its one-request-slot setting (restarts the Ollama app once per start of the Mac if the server lacks it) and starts `ollama serve` if nothing serves port 11434 | launchd |
+| `spot` | `com.spot.app` | the app; reads state and sends commands | opens at login |
+| `spot-swapwatch` | `com.spot.swapwatch` | old 15-minute swap log; diagnostic only | launchd timer |
+| `caffeinate` | child of the worker | keeps the Mac awake while the worker lives | worker |
+| `spot-nightly-restart` | `com.spot.nightly-restart` (root) | restarts the Mac once a night at 01:00 local time; see the runbook | launchd calendar trigger |
+
+Off: `com.jev.decision-service`, `com.spot.primary-service` (Apertus) and `com.jev.retrain`. The root job
+`com.spot.nightly-reboot` was removed on 2026-12-01 and replaced the same day by `com.spot.nightly-restart`.
+
+## Parts
+
+| Part | Where | Role |
 |---|---|---|
-| `spot.app` (SwiftUI) | operator workspace; owns the backend process | macOS login item + `com.spot.app` LaunchAgent |
-| Backend (`backend.main`) | FastAPI on 127.0.0.1:8765: intake, runs, review queue, healing, learning API | spot.app watchdog |
-| Segment workers (`segment_worker.py`) | parallel row processing; atomic segment claims; per-row canonical commits | backend `heal` + startup auto-resume |
-| Primary lane | Apertus-8B 4-bit + trained adapter via MLX, in-process per worker (~8 GB each) | worker process |
-| Verifier lane | qwen2.5:7b via Ollama (5-minute residency) | Ollama server |
-| Tertiary lane | gemma2:2b via Ollama (permanent residency) | Ollama server |
-| Ollama server | serves the two Ollama lanes + judge corroborator | `com.ollama.serve` (launchd, port guard) |
-| JEV decision service | local 0.6B judge adapter, `/v1/decide` on 127.0.0.1:8770 | `com.jev.decision-service` (launchd KeepAlive) |
-| Judge corroborator | llama3.1:8b reference judge (5-minute residency) | Ollama server |
-| Retrainer | 6-hourly feedback collection + LoRA training + gated promotion | `com.jev.retrain` (launchd) |
-| Swap watchdog | 15-minute memory-pressure log with process leaders | `com.spot.swapwatch` (launchd) |
-| Reboot cadence | 8-hourly windows 01:00/09:00/17:00 GMT | `com.spot.nightly-reboot` (LaunchDaemon) |
+| Intake | `checker/intake.py`, `sheets.py` | reads a sheet, keeps every cell; cuts a large sheet's flagged rows into batches |
+| Jobs | `checker/jobs.py`, `runs/checker/jobs.json` | which batches make up one whole sheet (matched by file content); rows with their category come first, rows without one after them |
+| Judging | `checker/engine.py`, `model.py`, `prompts/`, `languages/` | one blind call per row; a second short call only for a long reason |
+| Comparison | `checker/verdict.py` | verdict and dispute type; quote must come from the post |
+| Test support | `checker/trust.py` | how that kind of answer held up in the language's test |
+| Checks | `checker/checks.py`, `gates.json` | during a round (early stop) and after it (deliver or hold) |
+| Export | `checker/export.py`, `client.py`, `evidence.py`, `formats.py` | client file (the sender's sheet with its own formatting, 24 report columns and 8 SPOT columns, role names, no empty cell) and evidence PDF in `out/` or `held/`; internal 27-column report, details and checks in `details/` |
+| Storage | `checker/store.py` | SQLite `runs/checker/checker.sqlite3`; results are append-only |
+| Unattended running | `checker/service.py`, `control.py`, `guard.py`, `memwatch.py` | queue order, pause, safeguards, memory |
+| App data | `checker/snapshot.py`, `appdata.py` | whole jobs, rows, reports, batch operations, health check, as JSON |
+| App | `app/macos/` | SwiftUI: Dashboard, Control, Intake, Review, Operations, Reports, Settings |
 
-## Data flow (one row)
+## Data flow
 
 ```mermaid
 flowchart TD
-    A[Intake .xlsx, any header format] --> B[Canonical row: item_number + post_text + keywords + link]
-    B --> C[Primary lane: MLX 8B + adapter]
-    B --> D[Verifier: qwen2.5:7b]
-    B --> E[Tertiary: gemma2:2b]
-    C & D & E --> F{All three agree?}
-    F -- no --> G[Justification round; all lanes re-vote]
-    G --> H{Unanimous after re-vote?}
-    F -- yes --> H
-    H -- yes --> I[Closed: category fixed]
-    H -- no --> R1[REVIEW_REQUIRED]
-    I --> J[JEV judge: PASS / REVIEW / FAIL]
-    J -- unanimous and JEV>=0.95 --> K[JEV_SOLO_HIGH_CONFIDENCE]
-    J -- otherwise --> L[llama3.1 corroboration]
-    L -- opposite PASS/FAIL --> R2[JEV_JUDGE_DISAGREEMENT -> REVIEW_REQUIRED]
-    L -- agreement --> K
-    R1 & R2 --> M[Human review queue]
-    I & K --> N[QA audit sampling by strata]
-    N --> O[Ops SQLite: canonical row + trace + flags]
-    O --> P[JEV feedback builder -> 6h retrain -> gate]
+    A[Sheet in box/in or box/backlog] --> B[Intake: every cell kept, flag read]
+    B --> C[One blind call per row: quote, reason, category, unsure]
+    C --> D{Reason over 600 characters?}
+    D -- yes --> E[Second short call; category cannot change]
+    D -- no --> F[Code compares with their flag; quote must be in the post]
+    E --> F
+    F --> G[Saved in one transaction, append-only. No category from them: verdict no_flag]
+    G --> H{Errors piling up in this round?}
+    H -- yes --> I[Round stops early; notice in box/held]
+    H -- no --> J[Round complete: 13 automatic checks]
+    J -- all pass --> K[box/out]
+    J -- any fails --> L[box/held]
+    I & L --> M{Two bad batches in a row?}
+    M -- yes --> N[Worker pauses itself]
 ```
 
-## The verification design
+## Order of work
 
-- **Trinity lanes are deliberately diverse** (one fine-tuned MLX model, two distinct Ollama families).
-  Unanimity closes a row; disagreement forces a justification round and then human review. The lanes
-  never agree "because they are the same model".
-- **The judge validates, it does not re-classify.** JEV answers one bounded question - "is the proposed
-  category supported?" - with a calibrated probability distribution over PASS/REVIEW/FAIL. The llama3.1
-  reference judge corroborates; an opposite PASS/FAIL split is always human review. On unanimous rows
-  with JEV >= 0.95 the corroboration is skipped (measured guard loss 0.164%); low-confidence and
-  disagreement rows always keep the full guard (measured catch 12.65%).
-- **Calibration** (`models/calibration/calibration-v1.json`): per-lane per-category measured precision
-  replaces the fixed 0.9 prior; `CALIBRATED_CONFIDENCE` marks rows whose confidence comes from the table.
-- **QA strata**: `AUDIT_STRATUM_UNANIMOUS` (rows closed by unanimity, sampled) and
-  `AUDIT_STRATUM_CLEARED`; the sampling rate keeps the miss rate measurable without queueing the corpus.
+1. Unfinished rounds (including a new round planned from the app).
+2. The oldest settled sheet in `box/in/<language>/`. While one is still arriving, the backlog waits.
+3. The next backlog batch, in name order. One sheet at a time.
 
-## Learning loop (aggressive, gated)
+## Storage
 
-Every unanimous row emits trinity-derived labels (PASS for the confirmed category, FAIL for a rotated
-synthetic proposal); every judge-disagreement row emits REVIEW. The 6-hourly retrainer caps machine
-records per class, trains a judge-only LoRA resumed from the active adapter, and gates it on a fixed
-human test split. Promotion requires judge gain with a category tolerance (-0.10); the swap is an atomic
-symlink + service restart, and the seconds of downtime fall back to the llama judge. History: 1
-promotion, 38 rejections. Training on the judge's own verdicts is forbidden (it collapsed the model once;
-the gate caught it).
+Tables: `batches`, `rows`, `rounds`, `tasks` (pending, done, failed, with attempts), `results` (no update or
+delete: a trigger refuses it), `answers` (saved model answers keyed by model digest, prompt version,
+settings and prompt), `reports`, `events`. A result and its task becoming done are one transaction. Each
+received file is copied to `runs/checker/inputs/`.
+
+## The app and the worker
+
+The app never loads the model and never judges. Every 5 s it runs `python -m checker snapshot` (state, whole
+jobs, batches, queue, memory, log tail; **no post text**). Pages that show posts use `rows` and `row`, which
+return post text to the app on this Mac only. Buttons run the same commands a terminal would (`pause`,
+`resume`, `submit`, `round`) or ask launchd to start or restart the worker. Closing the app changes nothing.
 
 ## Failure model
 
-- **Rows are committed per row** to the ops SQLite; a crash loses at most the row in flight.
-- **Segment failure is isolated**; heal requeues only failed segments.
-- **Any judge failure falls back** to the llama judge; opposite verdicts become review.
-- **Memory ceiling is physical**: 2 workers max with an 8B primary (measured thrash at 3). The swap
-  watchdog records pressure; the 8-hourly reboot bounds the refill. More parallelism requires a smaller
-  primary - four small-model experiments measured below the bar and were rejected by the gate.
-- **Everything restarts after a reboot** (see [`RESTART_RUNBOOK.md`](RESTART_RUNBOOK.md)); the backend
-  heals INTERRUPTED runs at startup, the app auto-resumes, and stale classify children are purged on
-  heal.
+| What goes wrong | What happens |
+|---|---|
+| Model server down | rows wait; none is marked failed |
+| A row's answer unusable 3 times | the row is failed, never delivered clipped; 5 in a row with a working model are recorded as hard rows |
+| 5 rows fail and the model fails a harmless test post | the round pauses, rows stay pending, retried after 10 minutes |
+| Errors pile up in a round | it stops early and is not resumed by itself |
+| Two batches in a row held, stopped early or blocked; or 5 program errors in a row | the worker pauses itself and shows a notification |
+| Model, prompt or settings changed | open rounds are blocked; results from an untested set-up are held |
+| Free memory under 8% or swap grows 16 GB | the worker unloads the model and waits for 40% free. The swap limit was 6 GB until 2026-12-02 13:20; it sat at the peak of the model server's normal overshoot after each load and caused 47 reloads in one night |
+| Crash or restart | launchd restarts it; saved rows are never repeated |
+| Reboot, including the 01:00 restart | the user logs in automatically; the jobs load; a pause stays in force. Observed: after the restart of 2026-12-01 17:53 the first row was judged 45 s after the start; the 01:00 restart of 2026-12-02 worked, 57 s (a pause across a restart is not yet observed) |
 
-## Directory map
+## Local only
 
-- `ssot/` - governed contract (SSOT.md + ssot.json)
-- `backend/` - FastAPI app, segment workers, ops DB service, run-state service, learning-cycle service
-- `src/` - classification (trinity + judge + guard), lanes, intake adapters, excel IO, models
-- `script/` - measurements (lanes, calibration, routing), training-set builders, ops automation
-  (reboot, swap watchdog, guards), contract suite
-- `models/` - calibration tables, adapter registry (`promotions.jsonl`)
-- `runs/` - run state, segments, evidence, logs
-- `app/macos/` - native shell, launcher, bundle scripts
+The model server must be on this machine (a non-loopback address is refused). Logs hold no post text. Client
+data stays in the git-ignored `runs/` and the box folder `/Users/Shared/Projects/spot_box/check/`.

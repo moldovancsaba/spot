@@ -1,0 +1,39 @@
+First restart by the nightly job, 2026-12-02 01:00 CET. Counts only; no post text.
+
+== the job did it (macOS system log)
+  01:00:05  launchd: Successfully spawned spot-nightly-restart because xpc event   (the calendar trigger)
+  01:00:05  shutdown: reboot by root
+  /Library/Logs/spot-nightly-restart.log: "2026-12-02 01:00:05 CET nightly restart"
+  macOS stayed 27.2 (no update installed); only one spot-checker worker (launchd job com.spot.checker)
+
+== SPOT came back by itself
+  this Mac started 01:00:18; spot-checker watching 01:00:31; last row saved before the restart 00:59:59;
+  first row saved after it 01:00:56 (judging stopped 57 s); model server started by the Ollama app
+  health check 9 of 9 ok at 11:48; database quick_check ok; no failed row (one old failed row from 12-01)
+  rows judged since the start 5,159 in 10.8 h (about 475 per hour, 7.6 s per row); 10 reports, all passed
+
+== but: swap, 01:00 to 11:50 (memory.log and the system's own counters agree)
+  written to swap since the start: 571 GB = 53 GB per hour (vm_stat Swapouts x 16 KB); read back 79 GB
+  the 12-01 evening after the 17:53 restart, same workload: 0.9-3.0 GB per hour (18h: 23.5 GB, the first hour)
+  memory guard pauses since the start: 47 (each about 30 s, model unloaded and loaded again)
+  server-1.log (17:53 to 01:00): the model loaded once. server.log (01:00 to 11:52): 47 loads
+  pattern in memory.log: the model server's size grows from about 19-20 GB to 30-31 GB in about 8 minutes of
+  judging, swap in use rises to 6-8.5 GB, the guard pauses and unloads, swap falls to about 1.2 GB, repeat
+  workload is not the difference: mean post length about 230 letters in both periods, 7.2-7.6 s per row
+  Ollama 0.40.19 unchanged since 11-27; same start-up settings at both restarts; MLX engine, 2 slots;
+  only 127.0.0.1 requests, one model (qwen3.8:27b), about 1,630 requests per hour, all from SPOT
+  system: 32 GiB; model 25.0 GB on the GPU; context 8192
+  CAUSE NOT ESTABLISHED. SSD wear is not visible from here.
+
+hour  pauses  written to swap (GB)
+  01h   5     57.8
+  02h   4     66.0
+  03h   5     46.9
+  04h   4     49.8
+  05h   2     24.1
+  06h   4     40.9
+  07h   6     53.2
+  08h   5     75.1
+  09h   5     53.5
+  10h   5     54.2
+  11h   2     35.8

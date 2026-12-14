@@ -1,0 +1,43 @@
+Nightly 01:00 restart: checks on this Mac, 2026-12-01 (CET). Installed 17:47 with the owner's password.
+
+== tests (as an ordinary user, stand-in restart command)
+test_a_wrong_argument_restarts_nothing ... ok
+test_an_ordinary_user_cannot_restart_by_accident ... ok
+test_check_changes_nothing ... ok
+test_launchd_settings_and_installer ... ok
+test_never_twice_on_one_day ... ok
+test_no_restart_when_the_day_cannot_be_remembered ... ok
+test_no_restart_when_the_start_time_is_unreadable ... ok
+test_not_soon_after_a_start_even_without_the_remembered_day ... ok
+test_only_between_0100_and_0114 ... ok
+test_reads_the_real_clock_and_start_time_of_this_mac ... ok
+test_restarts_at_one_and_remembers_the_day_first ... ok
+test_supervised_test_restart_works_at_any_time_and_keeps_tonight ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.976s
+
+OK
+
+== installed files
+-rwxr-xr-x@ root wheel Support/spot/spot-nightly-restart
+-rw-r--r--@ root wheel /Library/LaunchDaemons/com.spot.nightly-restart.plist
+writable by the normal account: no - /Library/Application Support/spot/spot-nightly-restart
+writable by the normal account: no - /Library/LaunchDaemons/com.spot.nightly-restart.plist
+writable by the normal account: no - /Library/Application Support/spot
+program identical to checker/ops
+launchd file identical to checker/ops
+
+== launchd
+  state = not running
+  runs = 0
+  last exit code = (never exited)
+  "Minute" => 0
+  "Hour" => 1
+  job state = uninitialized
+  "com.spot.nightly-reboot" => disabled
+  "com.spot.nightly-restart" => enabled
+
+== installer output in the owner's terminal
+  no restart: it is 1747, not between 01:00 and 01:14
+  NIGHTLY-RESTART-INSTALLED

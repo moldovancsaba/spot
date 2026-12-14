@@ -16,7 +16,7 @@ struct SpotWorkspaceView: View {
 
             currentPageContent
         }
-        .frame(minWidth: 1320, minHeight: 920)
+        .frame(minWidth: 1180, minHeight: 760)
     }
 
     private var topChrome: some View {
@@ -55,6 +55,18 @@ struct SpotWorkspaceView: View {
                 }
             }
 
+            if !service.loadError.isEmpty {
+                banner(service.loadError, tint: .red)
+            }
+            if !service.actionMessage.isEmpty {
+                HStack {
+                    Text(service.actionMessage).textSelection(.enabled)
+                    Button("Dismiss") { service.actionMessage = "" }.buttonStyle(.link)
+                    Spacer()
+                }
+                .font(.callout)
+            }
+
             if !topChromeCollapsed {
                 SpotLiveProcessStripView(service: service)
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -65,15 +77,15 @@ struct SpotWorkspaceView: View {
     private var compactRuntimeBadge: some View {
         HStack(spacing: 10) {
             Circle()
-                .fill(compactRuntimeTint)
+                .fill(SpotFormat.stateTint(service.stateLabel))
                 .frame(width: 9, height: 9)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(compactRuntimeTitle)
+                Text(service.activeJob.map { "\(service.stateLabel) · \($0.name)" } ?? service.stateLabel)
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
-                Text(compactRuntimeDetail)
+                Text(service.activeJob.map(badgeProgress) ?? "No job yet")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -85,6 +97,15 @@ struct SpotWorkspaceView: View {
         .clipShape(Capsule())
     }
 
+    private func badgeProgress(_ job: SpotJob) -> String {
+        var text = "\(SpotFormat.percent(job.progressPercent)) · \(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows)) rows"
+        if let version = job.liveVersion {
+            text += " · \(SpotFormat.shortVersion(version))"
+            if let older = job.olderRows, older > 0 { text += " · \(SpotFormat.int(older)) on older versions" }
+        }
+        return text
+    }
+
     @ViewBuilder
     private var currentPageContent: some View {
         switch service.currentPage {
@@ -92,6 +113,7 @@ struct SpotWorkspaceView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     hero
+                    SpotHomePanels(service: service)
                     missionRow
                     intakeAndQueueRow
                     runsAndDetailRow
@@ -114,6 +136,17 @@ struct SpotWorkspaceView: View {
                 .padding(24)
         case .reports:
             SpotReportsWorkspaceView(service: service).padding(24)
+        case .outputs:
+            SpotOutputsWorkspaceView(service: service).padding(24)
+        case .training:
+            SpotTrainingWorkspaceView(service: service).padding(24)
+        case .languages:
+            SpotLanguagesWorkspaceView(service: service).padding(24)
+        case .queue:
+            ScrollView {
+                SpotQueueWorkspaceView(service: service)
+                    .padding(24)
+            }
         case .operations:
             ScrollView {
                 SpotArtifactWorkspaceView(service: service)
@@ -130,7 +163,7 @@ struct SpotWorkspaceView: View {
                 Text("Operations Dashboard")
                     .font(.title2)
                     .fontWeight(.semibold)
-                Text("Local-first upload, run tracking, review-state visibility, and audit-oriented operator actions for the current `.xlsx` workflow.")
+                Text("Checks another system's antisemitism flags on this Mac: the whole job, every decision with its evidence, and operator controls.")
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -143,7 +176,7 @@ struct SpotWorkspaceView: View {
                     .fontWeight(.semibold)
                     .tracking(1.5)
                     .foregroundStyle(.teal)
-                Text("Native local mode")
+                Text("24/7 service · model on this Mac only")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -159,52 +192,49 @@ struct SpotWorkspaceView: View {
     }
 
     private var missionHeader: some View {
-        GeometryReader { geometry in
-            let totalSpacing = CGFloat(14 * 5)
-            let cardWidth = max((geometry.size.width - totalSpacing) / 6, 160)
-            let leftWidth = cardWidth * 4 + 14 * 3
-            let rightWidth = cardWidth * 2 + 14
-
-            HStack(alignment: .top, spacing: 14) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("MISSION CONTROL")
-                        .font(.headline)
-                        .tracking(1.5)
-                        .foregroundStyle(.teal)
-                    Text("Processing status, operator controls, throughput, and queue pressure for the currently active local workload.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-
-                    HStack(spacing: 14) {
-                        Button("Pause Processing") { Task { await service.performRunOperation("pause") } }
-                            .disabled(!service.canPauseActiveRun)
-                        Button("Resume Processing") { Task { await service.performRunOperation("resume") } }
-                            .disabled(!service.canResumeActiveRun)
-                        Button("Stop Run") { Task { await service.performRunOperation("cancel") } }
-                            .tint(.orange)
-                            .disabled(!service.canCancelActiveRun)
-                        Button("Retry Run") { Task { await service.performRunOperation("retry") } }
-                            .disabled(!service.canRetrySelectedRun)
-                        Button("Recover Run") { Task { await service.performRunOperation("recover") } }
-                            .disabled(!service.canRecoverSelectedRun)
-                    }
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
+                SpotSectionTitle(title: "MISSION CONTROL",
+                                 detail: "Processing status, operator controls, throughput, and queue pressure for the whole job and the batch in work.")
+                HStack(spacing: 14) {
+                    Button("Pause Processing") { Task { await service.pauseProcessing() } }
+                        .disabled(!service.canPause || service.busy)
+                    Button("Resume Processing") { Task { await service.resumeProcessing() } }
+                        .disabled(!service.canResume || service.busy)
+                    Button("Restart Service") { Task { await service.restartService() } }
+                        .tint(.orange)
+                        .disabled(!service.serviceRunning || service.busy)
+                    Button("Start Service") { Task { await service.startService() } }
+                        .disabled(service.serviceRunning || service.busy)
+                    Button("Add Sheet…") { Task { await service.pickAndSubmitWorkbook() } }
+                        .disabled(service.busy)
                 }
-                .frame(width: leftWidth, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("OPERATIONAL SNAPSHOT")
-                        .font(.headline)
-                        .tracking(1.5)
-                        .foregroundStyle(.teal)
-                    Text("A compact readout of intake health, review load, and current queue pressure. This surface should stay readable while a run is in motion.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(width: rightWidth, alignment: .leading)
+                Text(service.stateExplanation)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .textSelection(.enabled)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 16) {
+                SpotSectionTitle(title: "OPERATIONAL SNAPSHOT",
+                                 detail: "The job from its first row to its last. Closing this window does not stop the 24/7 check.")
+                if service.pickerJobs.count > 1 {
+                    jobPicker
+                } else if let job {
+                    Text(job.name).font(.title3).fontWeight(.semibold)
+                }
+            }
+            .frame(width: 400, alignment: .leading)
         }
-        .frame(height: 166, alignment: .topLeading)
+    }
+
+    private var jobPicker: some View {
+        Picker("Job", selection: Binding(get: { service.selectedJobID }, set: { service.selectJob($0) })) {
+            ForEach(service.pickerJobs) { job in
+                Text("\(job.name) · \(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows))").tag(job.id)
+            }
+        }
     }
 
     private var missionRow: some View {
@@ -212,33 +242,65 @@ struct SpotWorkspaceView: View {
             missionHeader
 
             LazyVGrid(columns: missionMetricColumns, alignment: .leading, spacing: 14) {
-                metricCard("RUN STATE", stateStackValue, stateStackSubline, icon: "gauge.with.dots.needle", series: service.metricHistorySeries(.progressPercent), tint: stateTint(service.activeRunSummary.runState))
-                metricCard("PROCESSED ROWS", formattedInt(activeStats?.processedRows ?? service.activeRunProcessedRows), processedRowsSubline, icon: "list.bullet.clipboard", series: service.metricHistorySeries(.processedRows))
-                metricCard("TOTAL ROWS", formattedInt(activeStats?.totalRows ?? service.activeRunTotalRows), "Rows accepted for the active run", icon: "square.stack.3d.up", series: service.metricHistorySeries(.totalRows))
-                metricCard("ROW PROGRESS", formattedPercent(activeProgressPercent), rowProgressSubline, icon: "chart.line.uptrend.xyaxis", series: service.metricHistorySeries(.progressPercent))
-                metricCard("RUN RECORDS", "\(service.availableRuns.count)", "Latest: \(service.availableRuns.first?.runID ?? "none")", icon: "tray.full", series: service.metricHistorySeries(.runRecords))
-                metricCard("ACCEPTED WORKBOOKS", acceptedUploadCount, "Validated intake records", icon: "checklist", series: service.metricHistorySeries(.acceptedUploads))
-                metricCard("ROWS REMAINING", formattedInt(activeRowsRemaining), "Rows not yet classified", icon: "hourglass.bottomhalf.filled", series: service.metricHistorySeries(.rowsRemaining))
-                metricCard("AVERAGE SECONDS PER ROW", formattedDecimal(activeStats?.avgSecondsPerRow), avgSecondsDeltaText, icon: "timer", series: service.metricHistorySeries(.avgSecondsPerRow), tint: avgSecondsTint)
-                metricCard("ELAPSED PROCESSING TIME", formattedDuration(activeStats?.elapsedSeconds), "Wall-clock time since run start", icon: "clock.arrow.circlepath", series: service.metricHistorySeries(.elapsedSeconds))
-                metricCard("REVIEW-REQUIRED ROWS", formattedInt(activeReviewRequiredRows), reviewRateDeltaText, icon: "flag.badge.ellipsis", series: service.metricHistorySeries(.reviewRequiredRows), tint: reviewRateTint)
-                metricCard("PENDING REVIEW ROWS", "\(service.pendingReviewCount)", "Rows awaiting reviewer action", icon: "exclamationmark.bubble", series: service.metricHistorySeries(.pendingReviewRows))
-                metricCard("SEGMENT QUEUE", overviewSegmentCount, overviewSegmentHealth, icon: "square.3.layers.3d.down.right", series: service.metricHistorySeries(.segmentQueue))
+                metricCard("RUN STATE", service.stateLabel, stateSubline, icon: "gauge.with.needle",
+                           series: history?.progress ?? [], tint: SpotFormat.stateTint(service.stateLabel))
+                metricCard("PROCESSED ROWS", SpotFormat.int(job?.processed), processedRowsSubline,
+                           icon: "list.bullet.clipboard", series: history?.processed ?? [])
+                metricCard("TOTAL ROWS", SpotFormat.int(job?.totalRows), totalRowsSubline,
+                           icon: "square.stack.3d.up", series: [])
+                metricCard("ROW PROGRESS", SpotFormat.percent(job?.progressPercent), SpotFormat.eta(job?.etaSeconds),
+                           icon: "chart.line.uptrend.xyaxis", series: history?.progress ?? [])
+                metricCard("BATCH RECORDS", SpotFormat.int(job?.partsTotal), batchRecordsSubline,
+                           icon: "tray.full", series: [])
+                metricCard("DELIVERED BATCHES", SpotFormat.int(job?.partsDelivered), deliveredSubline,
+                           icon: "checklist", series: [],
+                           tint: (job?.partsProblem ?? 0) > 0 ? .orange : .primary)
+                metricCard("ROWS TO JUDGE", SpotFormat.int(job?.workLeft ?? job?.remaining), rowsToJudgeSubline,
+                           icon: "hourglass.bottomhalf.filled", series: history?.remaining ?? [])
+                metricCard("AVERAGE SECONDS PER ROW", SpotFormat.seconds(job?.secondsPerRow),
+                           SpotFormat.delta(current: history?.secondsPerRow.last, baseline: job?.secondsPerRow,
+                                            against: "latest 10 min vs job average"),
+                           icon: "timer", series: history?.secondsPerRow ?? [],
+                           tint: SpotFormat.deviationTint(current: history?.secondsPerRow.last, baseline: job?.secondsPerRow))
+                metricCard("MODEL PROCESSING TIME", SpotFormat.duration(job?.modelSeconds),
+                           "Started \(SpotFormat.date(job?.startedAt))", icon: "clock.arrow.circlepath",
+                           series: history?.elapsed ?? [])
+                if job?.hasTheirCategories ?? true {
+                    metricCard("DISPUTED ROWS", SpotFormat.int(job?.counts.verdict("dispute")),
+                               "\(shareOfJudged("dispute")) of rows with their category",
+                               icon: "flag.badge.ellipsis", series: history?.disputeShare ?? [])
+                } else {
+                    metricCard("DISPUTED ROWS", "-", "The sheet has no categories from the sender: nothing to dispute",
+                               icon: "flag.badge.ellipsis", series: [])
+                }
+                metricCard("NOT SURE", SpotFormat.int(job?.counts.unsure),
+                           "\(SpotFormat.share(job?.counts.unsure ?? 0, of: job?.counts.judged ?? 0)) of checked rows: SPOT is not sure",
+                           icon: "exclamationmark.bubble",
+                           series: (job?.hasTheirCategories ?? true) ? (history?.unsureShare ?? []) : [])
+                metricCard("SEGMENT QUEUE", SpotFormat.int(job?.partsQueued), segmentSubline,
+                           icon: "square.3.layers.3d.down.right", series: [])
             }
 
-            HStack(spacing: 12) {
-                miniChip("Judge-Lane Rows: \(formattedInt(activeStats?.judgedRows))")
-                miniChip("Threat Rows: \(formattedInt(activeStats?.threatRowsDetected))")
-                miniChip("Threat Rate: \(formattedPercent(activeThreatRatePercent))")
-                miniChip("Projected Threats: \(formattedInt(activeStats?.projectedThreatRows))")
+            if let job {
+                HStack(spacing: 12) {
+                    SpotChip(text: "Agree: \(SpotFormat.int(job.counts.verdict("confirm")))")
+                    SpotChip(text: "SPOT says antisemitic: \(SpotFormat.int(job.counts.antisemitic))")
+                    SpotChip(text: "Antisemitic rate: \(SpotFormat.share(job.counts.antisemitic, of: job.counts.judged))")
+                    SpotChip(text: "Quote not found: \(SpotFormat.int(job.counts.quoteNotFound))")
+                    SpotChip(text: "Not assessed: \(SpotFormat.int(job.counts.verdict("not_assessed")))")
+                    SpotChip(text: "Failed: \(SpotFormat.int(job.failed))")
+                    if job.counts.noCategory > 0 {
+                        SpotChip(text: "No category from them: \(SpotFormat.int(job.counts.noCategory)) · SPOT says antisemitic: \(SpotFormat.int(job.counts.noCategoryAntisemitic))")
+                    }
+                }
             }
 
-            if let warning = reviewInflationWarning {
-                Text(warning)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(Color.orange.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+            if let pause = service.snapshot?.pause, pause.by == "safeguard" {
+                banner("{spot} paused itself: \(pause.reason). Find the cause before resuming.", tint: .orange)
+            }
+            ForEach(service.snapshot?.alerts.prefix(3).map { $0 } ?? []) { alert in
+                banner("\(SpotFormat.date(alert.at)) · \(SpotFormat.outcome(alert.kind)): \(alert.detail)", tint: .orange)
+                    .help(alert.ref)
             }
         }
         .padding(20)
@@ -249,42 +311,30 @@ struct SpotWorkspaceView: View {
     private var intakeAndQueueRow: some View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("UPLOAD INTAKE")
-                    .font(.headline)
-                    .tracking(1.5)
-                    .foregroundStyle(.teal)
-                Text("Set the native inbox, processed, and failed folders for automatic workbook intake.")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                SpotSectionTitle(title: "UPLOAD INTAKE",
+                                 detail: "The folders the 24/7 worker watches and writes to.")
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Folder Setup")
+                    Text("Folders")
                         .font(.title2)
                         .fontWeight(.semibold)
-                    Text("Dropped `.xlsx` files are picked up from the inbox folder, archived to processed on success, and moved to failed if intake cannot be completed.")
+                    Text("A sheet in the inbox is checked ahead of the backlog. Results that pass every automatic check go to Results; the others are held.")
                         .foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 10) {
-                        folderSelectorRow(
-                            title: "Set Inbox Folder",
-                            path: service.nativeConfig.intakeWatchDir,
-                            chooseAction: service.chooseWatchFolder
-                        )
-                        folderSelectorRow(
-                            title: "Set Processed Folder",
-                            path: service.nativeConfig.intakeArchiveDir,
-                            chooseAction: service.chooseProcessedFolder
-                        )
-                        folderSelectorRow(
-                            title: "Set Failed Folder",
-                            path: service.nativeConfig.intakeFailedDir,
-                            chooseAction: service.chooseFailedFolder
-                        )
-                        Text(service.watchFolderStatus)
+                        if let folders = service.snapshot?.folders {
+                            folderRow("Open Inbox Folder", folders.inbox)
+                            folderRow("Open Backlog Folder", folders.backlog)
+                            folderRow("Open Results Folder", folders.out)
+                            folderRow("Open Held Folder", folders.held)
+                            folderRow("Open Failed Folder", folders.failed)
+                        }
+                        Text(queueSentence)
                             .foregroundStyle(.secondary)
                             .lineLimit(3)
                     }
                 }
                 .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(
                     RoundedRectangle(cornerRadius: 22)
                         .stroke(style: StrokeStyle(lineWidth: 1.2, dash: [5, 5]))
@@ -297,15 +347,12 @@ struct SpotWorkspaceView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 16) {
-                Text("INBOX ACTIVITY")
-                    .font(.headline)
-                    .tracking(1.5)
-                    .foregroundStyle(.teal)
-                if service.inboxActivities.isEmpty {
-                    emptyCard("No inbox documents tracked yet.")
+                SpotSectionTitle(title: "INBOX ACTIVITY")
+                if recentBatches.isEmpty {
+                    emptyCard("No sheets received yet.")
                 } else {
-                    ForEach(service.inboxActivities.prefix(4)) { activity in
-                        inboxActivityCard(activity)
+                    ForEach(recentBatches) { batch in
+                        batchCard(batch)
                     }
                 }
             }
@@ -316,16 +363,15 @@ struct SpotWorkspaceView: View {
         }
     }
 
-    @ViewBuilder
-    private func folderSelectorRow(title: String, path: String, chooseAction: @escaping () -> Void) -> some View {
+    private func folderRow(_ title: String, _ path: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Button(title, action: chooseAction)
-            Button(path) {
-                service.openFolder(at: path)
-            }
-            .buttonStyle(.link)
-            .lineLimit(1)
-            .help(path)
+            Button(title) { service.openFolder(path) }
+            Text(path)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(path)
+                .textSelection(.enabled)
         }
     }
 
@@ -334,23 +380,17 @@ struct SpotWorkspaceView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("UNFINISHED RUNS")
-                                .font(.headline)
-                                .tracking(1.5)
-                                .foregroundStyle(.teal)
-                            Text("Startup recovery inventory built from persisted state and the latest run logs.")
-                                .font(.title3)
-                                .foregroundStyle(.secondary)
-                        }
+                        SpotSectionTitle(title: "JOBS",
+                                         detail: "Every sheet that was sent, shown whole, however many batches it is checked in.")
                         Spacer()
                         Button("Refresh Inventory") { Task { await service.refreshRuntimeSnapshot() } }
                     }
-                    if service.unfinishedRuns.isEmpty {
-                        emptyCard("No unfinished or recoverable runs were found.")
+                    jobKindPicker
+                    if service.visibleJobs.isEmpty {
+                        emptyCard(service.jobKindFilter == "client" ? "No client jobs yet." : "No jobs here.")
                     } else {
-                        ForEach(service.unfinishedRuns.prefix(3)) { candidate in
-                            unfinishedRunCard(candidate)
+                        ForEach(service.visibleJobs) { job in
+                            jobCard(job)
                         }
                     }
                 }
@@ -359,77 +399,45 @@ struct SpotWorkspaceView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28))
 
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("RECENT RUNS")
-                                .font(.headline)
-                                .tracking(1.5)
-                                .foregroundStyle(.teal)
-                            Text("Persisted run records prioritized for operator decisions, not raw storage inspection.")
-                                .font(.title3)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Refresh") { Task { await service.refreshRuntimeSnapshot() } }
-                    }
-                    if service.availableRuns.isEmpty {
-                        emptyCard("No persisted run records discovered yet.")
-                    } else {
-                        ForEach(service.availableRuns.prefix(3)) { run in
-                            runCard(run)
-                        }
-                    }
-                }
-                .padding(20)
-                .background(Color(NSColor.windowBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 28))
-
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("RUN DETAIL")
-                        .font(.headline)
-                        .tracking(1.5)
-                        .foregroundStyle(.teal)
-                    Text("Select a run to inspect state, review summary, and next operator actions.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                    if service.selectedRunID.isEmpty {
-                        emptyCard("Choose a run from the left column to unlock lifecycle controls, review payloads, and action history.")
-                    } else {
+                    SpotSectionTitle(title: "JOB DETAIL",
+                                     detail: "All batches of the selected job. Click a square to open that batch.")
+                    if let job {
                         VStack(alignment: .leading, spacing: 12) {
-                            summaryRow("Run ID", service.activeRunSummary.selectedRunID)
-                            summaryRow("State", service.activeRunSummary.runState)
-                            summaryRow("Review Summary", "\(service.pendingReviewCount) pending")
-                            summaryRow("Upload Link", service.activeRunUploadID ?? "-")
-                            if !service.activeRunSummary.nextActions.isEmpty {
-                                Text("Next actions: \(service.activeRunSummary.nextActions.joined(separator: ", "))")
-                                    .foregroundStyle(.secondary)
+                            summaryRow("Job", job.name)
+                            summaryRow("State", SpotFormat.outcome(job.state).uppercased())
+                            summaryRow("Sheet rows", SpotFormat.int(job.sheetRows))
+                            summaryRow("With category", "\(SpotFormat.int(job.flaggedRows)) — SPOT agrees, disputes or is unsure")
+                            if job.unflaggedRows > 0 {
+                                summaryRow("No category", job.uncategorisedQueued > 0
+                                    ? "\(SpotFormat.int(job.unflaggedRows)) — checked after the others; SPOT gives its own category"
+                                    : "\(SpotFormat.int(job.unflaggedRows)) — not queued")
                             }
+                            summaryRow("Checked", "\(SpotFormat.int(job.processed)) (\(SpotFormat.percent(job.progressPercent)))")
+                            if let version = job.liveVersion {
+                                summaryRow("Live version", "\(SpotFormat.shortVersion(version)) · \(SpotFormat.int(job.liveRows)) rows"
+                                    + ((job.olderRows ?? 0) > 0 ? " · \(SpotFormat.int(job.olderRows)) still on an older version, judged again" : ""))
+                                    .help(version)
+                            }
+                            if let reasons = job.heldReasons, !reasons.isEmpty {
+                                summaryRow((job.partsProblem > 0) ? "Held (look at)" : "Held (expected)",
+                                           reasons.map { "\($0.reason) — \($0.groups) group(s)" }.joined(separator: "\n"))
+                            }
+                            summaryRow("Last result", SpotFormat.date(job.lastResultAt))
+                            summaryRow("Time left", job.etaSeconds == nil ? "-" : SpotFormat.duration(job.etaSeconds))
+                            SpotSegmentMap(parts: job.parts) { service.openBatch($0) }
                             HStack(spacing: 12) {
-                                Button("Refresh Run Detail") { Task { await service.selectRun(service.selectedRunID) } }
-                                Button("Load Review Rows") { Task { await service.loadReviewQueueForSelectedRun() } }
-                                Button("Open Review Queue") {
-                                    service.navigate(to: .review)
+                                Button("Open All Rows") { service.openRows(job: job.id) }
+                                if job.hasTheirCategories {
+                                    Button("Open Disputes") { service.openRows(job: job.id, view: "disputes") }
+                                } else {
+                                    Button("Open Not-Sure Rows") { service.openRows(job: job.id, view: "spot_unsure") }
                                 }
-                                Button("Open Operations") {
-                                    service.navigate(to: .operations)
-                                }
-                            }
-                            if !service.reviewPreviewRows.isEmpty {
-                                Divider()
-                                Text("Review Rows Preview")
-                                    .font(.headline)
-                                ForEach(service.reviewPreviewRows.prefix(3)) { row in
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Row \(row.rowIndex) · \(row.assignedCategory ?? "-")")
-                                            .fontWeight(.semibold)
-                                        Text(row.postText ?? "")
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(2)
-                                    }
-                                    .padding(.vertical, 4)
-                                }
+                                Button("Open Reports") { service.openReport(job: job.id) }
+                                Button("Open Operations") { service.navigate(to: .operations) }
                             }
                         }
+                    } else {
+                        emptyCard("No job to show yet.")
                     }
                 }
                 .padding(20)
@@ -440,26 +448,22 @@ struct SpotWorkspaceView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("QUEUE OVERVIEW")
-                        .font(.headline)
-                        .tracking(1.5)
-                        .foregroundStyle(.teal)
-                    Text("High-level queue visibility stays in view; raw diagnostics are available only when needed.")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+                    SpotSectionTitle(title: "QUEUE OVERVIEW",
+                                     detail: "High-level queue visibility stays in view; raw diagnostics are available only when needed.")
 
                     LazyVGrid(columns: twoColumns, spacing: 14) {
-                        metricCard("TRACKED UPLOADS", "\(service.operationsOverview?.uploads ?? 0)", "Indexed native upload records", icon: "tray.2", series: service.metricHistorySeries(.acceptedUploads), tint: .teal)
-                        metricCard("ACTIVE UPLOADS", "\(service.operationsOverview?.activeUploads ?? 0)", "Currently running upload lanes", icon: "bolt.horizontal.circle", series: service.metricHistorySeries(.runRecords), tint: .orange)
-                        metricCard("TOTAL SEGMENTS", "\(service.operationsOverview?.totalSegments ?? 0)", "Queued segment workload", icon: "square.grid.3x3.square", series: service.metricHistorySeries(.segmentQueue), tint: .purple)
-                        metricCard("PROCESSED ROWS", "\(service.operationsOverview?.processedRows ?? 0)", "Rows completed across tracked uploads", icon: "checkmark.circle", series: service.metricHistorySeries(.processedRows), tint: .green)
+                        metricCard("NEW SHEETS WAITING", SpotFormat.int(service.snapshot?.queue.inboxFiles),
+                                   "In the inbox, taken first", icon: "tray.2", series: [], tint: .teal)
+                        metricCard("BACKLOG BATCHES", SpotFormat.int(service.snapshot?.queue.backlogFiles),
+                                   "Taken one at a time", icon: "square.grid.3x3.square", series: [], tint: .purple)
+                        metricCard("BACKLOG ROWS", SpotFormat.int(service.snapshot?.queue.backlogRows),
+                                   "Rows still queued", icon: "square.stack.3d.up", series: [], tint: .orange)
+                        metricCard("ROWS LEFT IN THIS GROUP", SpotFormat.int(service.snapshot?.queue.currentRowsLeft),
+                                   "\(SpotFormat.int(service.snapshot?.queue.openRows)) in all planned rounds",
+                                   icon: "bolt.horizontal.circle", series: [], tint: .green)
                     }
 
-                    HStack(spacing: 10) {
-                        ForEach(queueStatusChips, id: \.self) { chip in
-                            miniChip(chip)
-                        }
-                    }
+                    thisMac
 
                     DisclosureGroup("Raw Queue Diagnostics") {
                         Text(rawQueueDiagnostics)
@@ -479,29 +483,36 @@ struct SpotWorkspaceView: View {
         }
     }
 
+    private var thisMac: some View {
+        HStack(spacing: 10) {
+            if let snapshot = service.snapshot {
+                SpotChip(text: snapshot.model.up ? (snapshot.model.loaded ? "Model loaded" : "Model server ready")
+                                                 : "Model server not answering",
+                         tint: snapshot.model.up ? .primary : .red)
+                SpotChip(text: "Free memory \(snapshot.memory.freePct)%")
+                SpotChip(text: String(format: "Swap in use %.2f GB", snapshot.memory.swapUsedGB))
+            }
+        }
+    }
+
     private var actionDock: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("ACTIONS")
-                .font(.headline)
-                .tracking(1.5)
-                .foregroundStyle(.teal)
+            SpotSectionTitle(title: "ACTIONS")
             HStack {
                 Button("Refresh Runtime") { Task { await service.refreshRuntimeSnapshot() } }
-                Button("Open Intake") {
-                    service.navigate(to: .intake)
-                }
-                Button("Open Review") {
-                    service.navigate(to: .review)
-                }
-                .disabled(service.selectedRunID.isEmpty)
-                Button("Open Operations") {
-                    service.navigate(to: .operations)
-                }
-                Button("Open Runs Directory") { service.openRunsDirectory() }
+                Button("Open Intake") { service.navigate(to: .intake) }
+                Button("Open Review") { service.navigate(to: .review) }
+                    .disabled(job == nil)
+                Button("Open Operations") { service.navigate(to: .operations) }
+            }
+            HStack {
+                Button("Open Results Folder") { service.openResultsFolder() }
                 Button("Open Logs") { service.openLogs() }
+                Button("Open Memory Log") { service.openMemoryLog() }
             }
         }
         .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(NSColor.windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 28))
     }
@@ -509,15 +520,61 @@ struct SpotWorkspaceView: View {
     private var validationAndLogs: some View {
         VStack(alignment: .leading, spacing: 20) {
             GroupBox("Validation") {
-                Text(service.preflightSummary)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Button(service.checkingHealth ? "Checking…" : "Run Health Check") {
+                            Task { await service.runHealthCheck() }
+                        }
+                        .disabled(service.checkingHealth)
+                        if let report = service.healthReport {
+                            Text(report.ok ? "All checks passed" : "A check failed")
+                                .foregroundStyle(report.ok ? .green : .orange)
+                        }
+                    }
+                    ForEach(service.healthReport?.checks ?? []) { check in
+                        HStack(alignment: .firstTextBaseline) {
+                            Image(systemName: check.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(check.ok ? .green : .orange)
+                            Text(check.name)
+                            Text(check.detail).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                }
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            GroupBox("Training log") {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        if (service.snapshot?.journal ?? []).isEmpty {
+                            Text("Nothing logged yet").foregroundStyle(.secondary)
+                        }
+                        ForEach(service.snapshot?.journal ?? []) { entry in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 8) {
+                                    Text(SpotFormat.date(entry.at)).foregroundStyle(.secondary)
+                                    Text(entry.kind.replacingOccurrences(of: "_", with: " ")).fontWeight(.semibold)
+                                    if let language = entry.language { Text(language.uppercased()) }
+                                    Text("by \(entry.by)").foregroundStyle(.secondary)
+                                }
+                                .font(.caption)
+                                Text(entry.summary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(minHeight: 220, maxHeight: 320)
             }
 
             GroupBox("Logs") {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(service.logLines.enumerated()), id: \.offset) { _, line in
+                        ForEach(Array((service.snapshot?.log ?? []).reversed().enumerated()), id: \.offset) { _, line in
                             Text(line)
                                 .font(.system(.caption, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -525,197 +582,124 @@ struct SpotWorkspaceView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(minHeight: 220)
+                .frame(minHeight: 220, maxHeight: 280)
             }
         }
     }
 
-    private var uploadSummaries: [SpotUploadQueueSummary] {
-        service.operationsOverview?.recentUploads.filter { ($0.status ?? "").lowercased() == "accepted" } ?? []
-    }
+    // MARK: - Values
 
-    private var activeStats: SpotProcessingStats? { service.activeRunProcessingStats }
+    private var job: SpotJob? { service.activeJob }
+    private var history: SpotHistory? { service.activeJob?.history }
 
-    private var activeProgressPercent: Double? {
-        activeStats?.processedRows != nil && activeStats?.totalRows != nil
-            ? percentage(processed: activeStats?.processedRows, total: activeStats?.totalRows)
-            : service.activeRunProgressPercentage
-    }
-
-    private var activeRowsRemaining: Int? {
-        guard let total = activeStats?.totalRows ?? service.activeRunTotalRows,
-              let processed = activeStats?.processedRows ?? service.activeRunProcessedRows else { return nil }
-        return max(total - processed, 0)
-    }
-
-    private var activeSegmentSubline: String? {
-        guard let activeSegment = service.activeRunCurrentSegment else { return nil }
-        let processed = max(activeSegment.processedRows ?? 0, 0)
-        let total = max(activeSegment.rowCount ?? 0, 0)
-        guard total > 0 else { return nil }
-        let label = activeSegment.segmentIndex.map { "Current segment \($0)" } ?? "Current segment"
-        return "\(label): \(processed)/\(total) rows"
+    private var stateSubline: String {
+        guard let batch = service.currentBatch else { return "No batch in work" }
+        let version = batch.version.map { " · \(SpotFormat.shortVersion($0))" } ?? ""
+        return "\(batch.name) · round \(batch.round)\(version)" + ((batch.test ?? false) ? " · training test" : "")
     }
 
     private var processedRowsSubline: String {
-        activeSegmentSubline ?? "Committed rows across completed segments"
-    }
-
-    private var rowProgressSubline: String {
-        if let activeSegmentSubline {
-            return "\(formattedETA(activeETASeconds)) · \(activeSegmentSubline)"
+        if let batch = service.currentBatch, job?.parts.contains(where: { $0.batchID == batch.batchID }) == true {
+            return "Batch in work: \(batch.done)/\(batch.total) rows"
         }
-        return formattedETA(activeETASeconds)
+        return "Rows with a saved decision"
     }
 
-    private var activeReviewRequiredRows: Int? {
-        if let detected = activeStats?.reviewRequiredRowsDetected {
-            return detected
+    private var totalRowsSubline: String {
+        guard let job else { return "" }
+        if job.flaggedRows == 0 {
+            return "No categories from the sender: SPOT gives its own"
         }
-        return service.pendingReviewCount
-    }
-
-    private var reviewInflationWarning: String? {
-        guard let processed = activeStats?.processedRows, processed > 0 else { return nil }
-        guard let reviewRequired = activeStats?.reviewRequiredRowsDetected, reviewRequired >= processed else { return nil }
-        let failureFlags = Set(
-            service.reviewPreviewRows
-                .flatMap { $0.flags ?? [] }
-        )
-        let infrastructureFailureFlags: Set<String> = [
-            "MODEL_REQUEST_FAILED",
-            "CLASSIFIER_FALLBACK_FAILED",
-            "DRAFTER_UNAVAILABLE",
-            "JUDGE_UNAVAILABLE",
-            "SECOND_PASS_UNAVAILABLE",
-        ]
-        guard !failureFlags.isDisjoint(with: infrastructureFailureFlags) else { return nil }
-        return "Review-required count is currently failure-driven. The classifier lane is falling back or timing out, so processed rows are being routed to human review by infrastructure policy."
-    }
-
-    private var activeETASeconds: Int? {
-        if let summary = uploadSummaries.first(where: { ($0.run?.runID ?? "") == service.selectedRunID }) {
-            return summary.estimatedRemainingSeconds
+        if job.uncategorisedQueued > 0 {
+            return "\(SpotFormat.int(job.flaggedRows)) with their category, \(SpotFormat.int(job.uncategorisedQueued)) without"
         }
-        guard let remaining = activeRowsRemaining,
-              let avg = activeStats?.avgSecondsPerRow else { return nil }
-        return Int(Double(remaining) * avg)
+        return job.unflaggedRows > 0
+            ? "Rows with a category, of \(SpotFormat.int(job.sheetRows)) in the sheet"
+            : "Rows in this job"
     }
 
-    private var activeThreatRatePercent: Double? {
-        guard let rate = activeStats?.threatRate else { return nil }
-        return rate * 100
+    private var batchRecordsSubline: String {
+        guard let job else { return "" }
+        return job.split ? "Batches this job is checked in" : "One sheet, one batch"
     }
 
-    private var acceptedUploadCount: String {
-        "\(max(uploadSummaries.count, service.availableUploads.count))"
-    }
-
-    private var overviewSegmentCount: String {
-        "\(service.operationsOverview?.totalSegments ?? 0)"
-    }
-
-    private var overviewSegmentHealth: String {
-        guard let overview = service.operationsOverview else { return "No queued uploads" }
-        let statuses = overview.segmentsByStatus
-        let completed = statuses["COMPLETED"] ?? 0
-        let processing = statuses["PROCESSING"] ?? 0
-        let queued = statuses["QUEUED"] ?? 0
-        return "\(completed) completed · \(processing) processing · \(queued) queued"
-    }
-
-    private var overviewNarrative: String {
-        guard let active = uploadSummaries.first(where: {
-            let state = ($0.run?.state ?? "").uppercased()
-            return ["STARTING", "PROCESSING", "PAUSED", "QUEUED"].contains(state)
-        }) else {
-            return "Queue summary unavailable."
+    private var deliveredSubline: String {
+        guard let job else { return "" }
+        if job.partsProblem > 0 { return "\(job.partsProblem) held for a fault or stopped: look at them" }
+        if let waiting = job.partsHeldForRelease, waiting > 0 {
+            return "\(waiting) held until \(languageName(job.language)) is released (expected)"
         }
-        return "Active intake \(active.filename ?? active.uploadID) is in \((active.run?.state ?? active.status ?? "unknown").lowercased()) state with \(formattedPercent(active.rowProgressPercentage)) row completion and \(formattedPercent(active.segmentProgressPercentage)) segment completion."
+        return "None held or stopped"
     }
 
-    private var queueStatusChips: [String] {
-        guard let overview = service.operationsOverview else { return [] }
-        return overview.segmentsByStatus
-            .filter { $0.value > 0 }
-            .map { "\($0.key) \($0.value)" }
-            .sorted()
+    private var rowsToJudgeSubline: String {
+        guard let job else { return "" }
+        return (job.olderRows ?? 0) > 0 ? "Not yet checked, or judged again with the live version" : "Rows not yet checked"
+    }
+
+    private func languageName(_ code: String) -> String {
+        service.snapshot?.languages.first { $0.code == code }?.name ?? code
+    }
+
+    private var jobKindPicker: some View {
+        Picker("Show", selection: $service.jobKindFilter) {
+            Text("Client work").tag("client")
+            Text("Training and samples").tag("other")
+            Text("All").tag("all")
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 420)
+    }
+
+    private var segmentSubline: String {
+        guard let job else { return "No queued batches" }
+        return "\(job.partsDelivered) delivered · \(job.partsRunning) in work · \(job.partsQueued) queued"
+            + ((job.partsHeldForRelease ?? 0) > 0 ? " · \(job.partsHeldForRelease ?? 0) held until released" : "")
+    }
+
+    private func shareOfJudged(_ verdict: String) -> String {
+        guard let counts = job?.counts else { return "-" }
+        return SpotFormat.share(counts.verdict(verdict), of: counts.compared)
+    }
+
+    private var queueSentence: String {
+        guard let queue = service.snapshot?.queue else { return "" }
+        return "\(queue.inboxFiles) new sheet(s) waiting · \(queue.backlogFiles) backlog batch(es)"
+    }
+
+    private var recentBatches: [SpotBatch] {
+        Array((service.snapshot?.batches ?? []).prefix(4))
     }
 
     private var rawQueueDiagnostics: String {
-        guard let overview = service.operationsOverview else { return "No queue data loaded yet." }
-        let uploads = overview.recentUploads.prefix(5).map { summary in
-            "\(summary.filename ?? summary.uploadID) · row \(formattedPercent(summary.rowProgressPercentage)) · segment \(formattedPercent(summary.segmentProgressPercentage))"
+        guard let snapshot = service.snapshot else { return "No queue data loaded yet." }
+        let jobs = snapshot.jobs.map { job in
+            "\(job.name) · \(job.state) · rows \(job.processed)/\(job.totalRows) · batches \(job.partsDelivered)/\(job.partsTotal)"
         }.joined(separator: "\n")
         return """
-        uploads=\(overview.uploads)
-        active_uploads=\(overview.activeUploads)
-        total_segments=\(overview.totalSegments)
-        processed_rows=\(overview.processedRows)
+        state=\(snapshot.state)
+        worker_running=\(snapshot.workerRunning)
+        inbox_files=\(snapshot.queue.inboxFiles)
+        backlog_files=\(snapshot.queue.backlogFiles)
+        open_rows=\(snapshot.queue.openRows)
 
-        \(uploads)
+        \(jobs)
         """
-    }
-
-    private var stateStackValue: String {
-        if service.activeRunSummary.selectedRunID.isEmpty { return "-" }
-        return service.activeRunSummary.runState
-    }
-
-    private var stateStackSubline: String {
-        if service.activeRunSummary.selectedRunID.isEmpty { return "No active run" }
-        return service.activeRunSummary.selectedRunID
-    }
-
-    private var compactRuntimeTitle: String {
-        if service.activeRunSummary.selectedRunID.isEmpty {
-            return "No active run"
-        }
-        return "\(service.activeRunSummary.runState) · \(service.activeRunSummary.selectedRunID)"
-    }
-
-    private var compactRuntimeDetail: String {
-        if let progress = activeProgressPercent {
-            return "\(formattedPercent(progress)) · \(formattedInt(activeStats?.processedRows ?? service.activeRunProcessedRows)) rows"
-        }
-        return "Live run strip collapsed"
-    }
-
-    private var compactRuntimeTint: Color {
-        stateTint(service.activeRunSummary.runState)
-    }
-
-    private var avgSecondsTint: Color {
-        deviationTint(
-            current: activeStats?.avgSecondsPerRow,
-            baseline: service.historicalBaseline.avgSecondsPerRow
-        )
-    }
-
-    private var reviewRateTint: Color {
-        deviationTint(
-            current: service.activeReviewRequiredRate,
-            baseline: service.historicalBaseline.reviewRequiredRate
-        )
-    }
-
-    private var avgSecondsDeltaText: String {
-        deltaText(
-            current: activeStats?.avgSecondsPerRow,
-            baseline: service.historicalBaseline.avgSecondsPerRow
-        )
-    }
-
-    private var reviewRateDeltaText: String {
-        deltaText(
-            current: service.activeReviewRequiredRate,
-            baseline: service.historicalBaseline.reviewRequiredRate,
-            suffix: "review rate vs all-time avg"
-        )
     }
 
     private var twoColumns: [GridItem] {
         Array(repeating: GridItem(.flexible(minimum: 160), spacing: 14), count: 2)
+    }
+
+    // MARK: - Pieces
+
+    private func banner(_ text: String, tint: Color) -> some View {
+        Text(text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(tint.opacity(0.12))
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .textSelection(.enabled)
     }
 
     @ViewBuilder
@@ -755,13 +739,14 @@ struct SpotWorkspaceView: View {
             SpotMetricSparklineView(values: series, color: tint)
                 .frame(height: 56)
                 .padding(.top, 6)
+                .opacity(series.isEmpty ? 0 : 1)
             if let last = series.last, let first = series.dropLast().last {
                 Text(trendText(last: last, previous: first))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
-                Text("History building")
+                Text(series.isEmpty ? " " : "History building")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -786,64 +771,13 @@ struct SpotWorkspaceView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 
-    private func stateTint(_ state: String) -> Color {
-        switch state.uppercased() {
-        case "PROCESSING", "STARTING", "WRITING":
-            return .teal
-        case "PAUSED":
-            return .yellow
-        case "FAILED", "CANCELLED":
-            return .orange
-        case "COMPLETED":
-            return .green
-        default:
-            return .primary
-        }
-    }
-
-    private func deviationTint(current: Double?, baseline: Double?) -> Color {
-        guard let current, let baseline, baseline > 0 else { return .primary }
-        let ratio = (current - baseline) / baseline
-        if ratio > 0.05 { return .orange }
-        if ratio < -0.05 { return .teal }
-        return .primary
-    }
-
-    private func deltaText(current: Double?, baseline: Double?, suffix: String = "vs all-time avg") -> String {
-        guard let current, let baseline, baseline > 0 else { return "All-time avg unavailable" }
-        let delta = ((current - baseline) / baseline) * 100
-        let sign = delta > 0 ? "+" : ""
-        return "\(sign)\(String(format: "%.1f", delta))% \(suffix)"
-    }
-
     private func trendText(last: Double, previous: Double) -> String {
         guard previous != 0 else { return "Trend stabilizing" }
         let delta = ((last - previous) / abs(previous)) * 100
         let sign = delta > 0 ? "+" : ""
-        return "\(sign)\(String(format: "%.1f", delta))% vs previous snapshot"
+        return "\(sign)\(String(format: "%.1f", delta))% vs previous 10 minutes"
     }
 
-    private func runSeries(from run: SpotRunRecord, kind: SpotMetricHistoryKind) -> [Double] {
-        switch kind {
-        case .processedRows:
-            if let processed = run.processingStats?.processedRows ?? run.progress?.processedRows,
-               let total = run.processingStats?.totalRows ?? run.progress?.totalRows {
-                return [0, Double(processed), Double(total)]
-            }
-            if let processed = run.processingStats?.processedRows ?? run.progress?.processedRows {
-                return [Double(processed)]
-            }
-        case .reviewRequiredRows:
-            if let pending = run.reviewSummary?.pendingRows {
-                return [Double(pending)]
-            }
-        default:
-            break
-        }
-        return []
-    }
-
-    @ViewBuilder
     private func emptyCard(_ message: String) -> some View {
         Text(message)
             .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
@@ -853,16 +787,6 @@ struct SpotWorkspaceView: View {
             .foregroundStyle(.secondary)
     }
 
-    @ViewBuilder
-    private func miniChip(_ text: String) -> some View {
-        Text(text)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color(NSColor.controlBackgroundColor))
-            .clipShape(Capsule())
-    }
-
-    @ViewBuilder
     private func summaryRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top) {
             Text(label)
@@ -873,105 +797,30 @@ struct SpotWorkspaceView: View {
         }
     }
 
-    @ViewBuilder
-    private func unfinishedRunCard(_ candidate: SpotRecoveryCandidate) -> some View {
-        let progressSummary = unfinishedRunProgressSummary(candidate)
+    private func jobCard(_ job: SpotJob) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(candidate.runID)
+                    Text(job.name)
                         .font(.title3)
                         .fontWeight(.semibold)
-                    Text("State: \(candidate.state) · Continue: \(candidate.continueAction ?? "none")")
+                    Text("Language: \(job.language) · \(job.partsTotal) batch(es)" + (job.isClientWork ? "" : " · \(job.kind ?? "")"))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                miniChip(candidate.isBroken ? "BROKEN" : "RECOVERABLE")
+                SpotChip(text: SpotFormat.outcome(job.state).uppercased(), tint: SpotFormat.stateTint(job.state))
             }
-
-            Text(progressSummary)
-            .foregroundStyle(.secondary)
-
-            if let sourcePath = candidate.sourcePath, !sourcePath.isEmpty {
-                Text("Source: \(sourcePath)")
-                    .font(.caption)
-                    .foregroundStyle(candidate.sourceExists ? Color.secondary : Color.orange)
-                    .lineLimit(2)
-            }
-
-            if let lastLogLine = candidate.lastLogLine, !lastLogLine.isEmpty {
-                Text(lastLogLine)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            if !candidate.brokenReasons.isEmpty {
-                Text(candidate.brokenReasons.joined(separator: " • "))
-                    .foregroundStyle(.orange)
-                    .lineLimit(3)
-            }
-
-            HStack(spacing: 12) {
-                Button("Inspect") {
-                    Task { await service.selectRun(candidate.runID) }
-                }
-                Button("Continue") {
-                    Task { await service.continueRecoveryCandidate(candidate) }
-                }
-                .disabled(!candidate.canContinue)
-                Button("Delete Forever") {
-                    Task { await service.deleteRecoveryCandidate(candidate) }
-                }
-                .tint(.red)
-                .disabled(!candidate.canDelete)
-            }
-        }
-        .padding(18)
-        .background(Color(NSColor.controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 24))
-    }
-
-    private func unfinishedRunProgressSummary(_ candidate: SpotRecoveryCandidate) -> String {
-        let processed = candidate.progress?.processedRows ?? 0
-        let total = candidate.progress?.totalRows ?? 0
-        let progress = formattedPercent(candidate.progress?.progressPercentage)
-        return "\(processed) / \(total) rows · \(progress) · \(candidate.pendingSegments) queued · \(candidate.failedSegments) failed segments"
-    }
-
-    @ViewBuilder
-    private func runCard(_ run: SpotRunRecord) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(run.runID)
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                    Text("Language: \(run.language ?? "-") · Review mode: \(run.reviewMode ?? "-")")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                miniChip(run.state ?? "UNKNOWN")
-            }
-
-            HStack(spacing: 12) {
-                metricCard("ROWS", "\(run.progress?.processedRows ?? 0) / \(run.progress?.totalRows ?? 0)", "Processed vs accepted rows", icon: "list.number", series: runSeries(from: run, kind: .processedRows), tint: .teal)
-                metricCard("REVIEW QUEUE", "\(run.reviewSummary?.pendingRows ?? 0)", "Rows awaiting reviewer action", icon: "exclamationmark.bubble", series: runSeries(from: run, kind: .reviewRequiredRows), tint: .orange)
-            }
-
-            Text("Upload link: \(run.runID == service.selectedRunID ? (service.activeRunUploadID ?? "-") : "-")")
+            ProgressView(value: Double(job.processed), total: Double(max(job.totalRows, 1)))
+                .tint(.teal)
+            Text("\(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows)) rows · \(SpotFormat.percent(job.progressPercent)) · \(job.partsDelivered) delivered · \(job.partsQueued) queued"
+                 + ((job.partsHeldForRelease ?? 0) > 0 ? " · \(job.partsHeldForRelease ?? 0) held until released" : "")
+                 + (job.partsProblem > 0 ? " · \(job.partsProblem) held for a fault or stopped" : ""))
                 .foregroundStyle(.secondary)
-
             HStack(spacing: 12) {
-                Button("Open Run Detail") { Task { await service.selectRun(run.runID) } }
-                Button("Full Page") {
-                    Task { await service.selectRun(run.runID) }
-                    service.navigate(to: .operations)
-                }
-                Button("Review Queue") {
-                    Task { await service.selectRun(run.runID) }
-                    service.navigate(to: .review)
-                }
+                Button(job.id == service.selectedJobID ? "Selected" : "Open Job Detail") { service.selectJob(job.id) }
+                    .disabled(job.id == service.selectedJobID)
+                Button("Rows") { service.openRows(job: job.id) }
+                Button("Reports") { service.openReport(job: job.id) }
             }
         }
         .padding(18)
@@ -979,171 +828,40 @@ struct SpotWorkspaceView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 
-    @ViewBuilder
-    private func uploadCard(_ summary: SpotUploadQueueSummary) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(summary.filename ?? summary.uploadID)
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                    Text(summary.uploadID)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                miniChip(summary.status ?? "unknown")
-            }
-
-            HStack(spacing: 12) {
-                metricCard("ROWS", formattedInt(summary.rowCount), "Rows discovered in workbook", icon: "text.line.first.and.arrowtriangle.forward", series: [Double(summary.rowCount ?? 0)], tint: .teal)
-                metricCard("SEGMENTS", formattedInt(summary.segmentCount), "Queued segment batches", icon: "square.3.layers.3d.top.filled", series: [Double(summary.segmentCount ?? 0)], tint: .purple)
-            }
-
-            Text("Row progress \(formattedPercent(summary.rowProgressPercentage)) · Segment progress \(formattedPercent(summary.segmentProgressPercentage))")
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 10) {
-                ForEach(segmentChips(for: summary), id: \.self) { chip in
-                    miniChip(chip)
-                }
-            }
-
-            Button("Use For Run Start") {
-                service.useUploadForRunStart(summary.uploadID)
-            }
-        }
-        .padding(18)
-        .background(Color(NSColor.controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 24))
-    }
-
-    @ViewBuilder
-    private func inboxActivityCard(_ activity: SpotInboxDocumentActivity) -> some View {
+    private func batchCard(_ batch: SpotBatch) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(activity.filename)
+                    Text(batch.name)
                         .font(.title3)
                         .fontWeight(.semibold)
-                    Text(activity.stage.replacingOccurrences(of: "_", with: " "))
-                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text("\(batch.hold == "release" ? "held until released" : SpotFormat.outcome(batch.outcome)) · round \(batch.round) · \(batch.done)/\(batch.total) rows"
+                         + (batch.deliveredRound.map { batch.outcome == "delivered" ? "" : " · delivered in round \($0)" } ?? ""))
+                        .foregroundStyle(batch.hold == "release" ? .blue : SpotFormat.stateTint(batch.outcome))
                 }
                 Spacer()
-                miniChip(relativeTimestamp(activity.updatedAt))
+                SpotChip(text: SpotFormat.ago(batch.at))
             }
-
-            Text(activity.note)
-                .foregroundStyle(.secondary)
-
-            if let uploadID = activity.uploadID, !uploadID.isEmpty {
-                Text("Upload: \(uploadID)")
-                    .font(.caption)
+            if batch.verdicts.keys.contains(where: { ["confirm", "dispute", "unsure"].contains($0) }) {
+                Text("Agree \(batch.verdicts["confirm"] ?? 0) · Dispute \(batch.verdicts["dispute"] ?? 0) · Unsure \(batch.verdicts["unsure"] ?? 0) · Not assessed \(batch.verdicts["not_assessed"] ?? 0)")
                     .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
             }
-            if let runID = activity.runID, !runID.isEmpty {
-                Text("Run: \(runID)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
+            if !batch.problems.isEmpty {
+                Text(batch.problems.joined(separator: " • "))
+                    .foregroundStyle(batch.hold == "release" ? Color.secondary : Color.orange)
+                    .lineLimit(3)
             }
-            if let destinationPath = activity.destinationPath, !destinationPath.isEmpty {
-                Text("Destination: \(destinationPath)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .textSelection(.enabled)
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("History")
-                    .font(.headline)
-                ForEach(activity.events.suffix(6).reversed()) { event in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(event.stage.replacingOccurrences(of: "_", with: " "))
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                            Spacer()
-                            Text(relativeTimestamp(event.createdAt))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text(event.note)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let uploadID = event.uploadID, !uploadID.isEmpty {
-                            Text("upload \(uploadID)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-                        }
-                        if let runID = event.runID, !runID.isEmpty {
-                            Text("run \(runID)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-                        }
-                    }
-                    .padding(.vertical, 2)
+            HStack(spacing: 12) {
+                Button("Batch Detail") { service.openBatch(batch.batchID) }
+                if let path = batch.path {
+                    Button("Show Result File") { service.reveal(path) }
                 }
             }
         }
         .padding(18)
         .background(Color(NSColor.controlBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 24))
-    }
-
-    private func segmentChips(for summary: SpotUploadQueueSummary) -> [String] {
-        (summary.segmentsByStatus ?? [:])
-            .filter { $0.value > 0 }
-            .map { "\($0.key) \($0.value)" }
-            .sorted()
-    }
-
-    private func formattedInt(_ value: Int?) -> String {
-        guard let value else { return "-" }
-        return "\(value)"
-    }
-
-    private func formattedPercent(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return String(format: "%.2f%%", value)
-    }
-
-    private func formattedDecimal(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return String(format: "%.2f s", value)
-    }
-
-    private func formattedDuration(_ seconds: Int?) -> String {
-        guard let seconds else { return "-" }
-        if seconds < 60 { return "\(seconds)s" }
-        let minutes = seconds / 60
-        let remaining = seconds % 60
-        if minutes < 60 { return "\(minutes)m \(remaining)s" }
-        let hours = minutes / 60
-        let remainingMinutes = minutes % 60
-        return "\(hours)h \(remainingMinutes)m"
-    }
-
-    private func formattedETA(_ seconds: Int?) -> String {
-        guard let seconds, seconds > 0 else { return "Estimated time remaining unavailable" }
-        return "ETA \(formattedDuration(seconds))"
-    }
-
-    private func relativeTimestamp(_ secondsSince1970: TimeInterval) -> String {
-        let delta = max(Int(Date().timeIntervalSince1970 - secondsSince1970), 0)
-        if delta < 60 { return "\(delta)s ago" }
-        if delta < 3600 { return "\(delta / 60)m ago" }
-        if delta < 86400 { return "\(delta / 3600)h ago" }
-        return "\(delta / 86400)d ago"
-    }
-
-    private func percentage(processed: Int?, total: Int?) -> Double? {
-        guard let processed, let total, total > 0 else { return nil }
-        return (Double(processed) / Double(total)) * 100
     }
 }

@@ -5,6 +5,321 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-14 Europe/Budapest - Antigravity (v0.6.10 release cutover, checker release, §5 policies, German 12,288 alignment, GH issues #112-#122)
+
+- **Owner §5 policy decisions & `checker release` landed (`v0.6.10`):**
+  - Owner-only `promote` kept; assistant-judged references enforced as practice-only once any people-judged reference exists for a language (`checker/loop.py::start_test`); explicit `checker --by owner release --language CODE --basis "..."` implemented in `checker/training.py` and `checker/__main__.py`.
+  - Full `script/verify-contracts.sh` suite passes (`384/384` tests: `224` checker + UI JSON contracts + `160` legacy contract regressions), all 11 live app endpoints verified against the live DB, and `v0.6.10` committed, tagged, and pushed to `moldovancsaba/spot`.
+- **Flagged Hungarian items resolved (planned; worker processes automatically):**
+  - `hu-20261210-6fc1ae76e1` (`hu_2025_pos01001-01500.xlsx`): round 5 stopped early at 195/500 due to a benign identical-explanation false stop across 4 posts sharing the same fable (`max(3, 2%) = 3`). Planned `hu-20261210-6fc1ae76e1-r6` over the remaining 305 pending rows (`--select rows`).
+  - `hu-20261210-79b1993c29` (`hu_2025_pos02001-02500.xlsx`): round 5 failed on `row_no 262` (`answer was cut off before it finished` at `num_predict=900`). Planned fresh 1-row retry `hu-20261210-79b1993c29-r6`.
+- **German `num_ctx=12288` compatibility aligned (owner-approved, journal `171`; backup `runs/_archive/before-de-12288-20261214/de.json` & DB `checker-20261214-082313.sqlite3`):**
+  - Added a `released` entry for `p8-9d82fdda60fd` at `"num_ctx": 12288` in `checker/languages/de.json` (keeping historical `8192` entries; `delivery_allowed` verified `True` for both `8192` and `12288`).
+  - Retired all 125 open `8192` German rounds (`de-20261201-340bce9900-r4` .. `de-20261209-291f4f434e-r2` → `blocked`) and planned 125 fresh `pending` `12288` rounds in exact file order (`de-20261201-340bce9900-r5` .. `de-20261209-291f4f434e-r3`, 62,024 pending rows, zero `RoundMismatch`). German remains paused until resumed; `222/222` tests pass.
+- **Retired launchd plists removed (owner-approved):** backed up `com.spot.primary-service.plist`, `com.jev.decision-service.plist`, and `com.jev.retrain.plist` to `runs/_archive/retired-launchagents-removed-20261214/` and removed them from `~/Library/LaunchAgents/`. `checker doctor` now passes 12/13 checks (only intentional German pause remains).
+- **UI roadmap GitHub issues (`moldovancsaba/spot`, Project #5 `{spot} - From IDEA to LIVE`):** created Epic `#112` + 10 native sub-issues `#113`–`#122` (`#112`–`#121` in `Review (ALMOST)`, `#122` release/owner-decisions cutover in `Todo (NEXT)`). Logged in `docs/PROJECT_BOARD_MOVEMENT_LOG.md`.
+
+## 2026-12-14 Europe/Budapest - Antigravity (UI review Phase 6 installed: Sovereignty & housekeeping — UI plan complete)
+
+- Core (`checker/sovereignty.py`, `feedback.py`, `loop.py`, `training.py`, `appdata.py`, `__main__.py`; `checker/tests/test_contracts.py`; backup `runs/_archive/before-sovereignty-phase6-20261214/`):
+  - Reference provenance policy (`people` vs `assistant`): assistant-judged decisions cannot promote without `--override`.
+  - `backup` (consistent SQLite backup, keeps 14) and `export-knowledge` (dated `.zip` with SHA-256 manifest, zero post text; staging restore verified in unit tests).
+  - `doctor` adds loopback model check, retired launchd plist check (reports `com.spot.primary-service.plist`, `com.jev.decision-service.plist`, `com.jev.retrain.plist` without removing them), and backup-age check.
+  - Top-level `START_HERE.md` added; retired `FOUNDATION.md` and `MONITORING_UI.md` archived under `docs/retired-0.5.2/` with top-level pointers.
+  - Full JSON contract test suite in `checker/tests/test_contracts.py` covering every SwiftUI screen payload.
+- App 0.6.10 (build 14, installed; 0.6.9 kept in `runs/_archive/`): provenance badges in Training, configurable repo path via `~/.config/spot/app.json` + Backup / Export Knowledge buttons in Settings.
+- All phases (0, 1, 2, 3, 4, 5, 6) of `docs/UI_REVIEW_ELEPHANT_GOLDFISH_2026-12-11.md` are now complete. Worker was never paused or restarted.
+
+## 2026-12-14 Europe/Budapest - Antigravity (UI review 5.7-5.8 installed: Lessons, local candidate draft, Training Log)
+
+- Core (`checker/lessons.py`, `model.py`, `store.py`, `loop.py`, `__main__.py`; backup `runs/_archive/before-training-5.7-5.8-20261214/`; 210 checker tests pass):
+  - `lessons` SQLite table + `lessons [--record ...]` command (practice-only; hooked into `settle_test_plans`), plus local-only `candidate draft LANG --reference NAME` using loopback `OllamaModel.suggest_json` (suggestions only, owner approval required, no raw posts sent).
+  - `Store.journal` + CLI `journal` extended with `--version`, `--by-actor`, `--search`, and `--with-facets`.
+- App 0.6.9 (build 13, installed; 0.6.8 kept in `runs/_archive/`): Training adds *Suggest Lines (Local AI)* + *Lessons learned* in *Candidate & Loop*, and a dedicated **Training Log** tab with full filters and on-demand JSON details.
+- Worker was not paused or restarted. Next (final milestone of the UI plan): **Phase 6** (Sovereignty & housekeeping: reference provenance policy, `export-knowledge` + nightly DB backup, extended `doctor` checks, retired-docs cleanup, configurable app repo path & JSON contract fixtures).
+
+## 2026-12-14 Europe/Budapest - Antigravity (UI review Phase 3 installed: Sources, inspect, auto-split, Languages)
+
+- Core (`checker/sources.py`, `store.py`, `__main__.py`; backup `runs/_archive/before-sources-phase3-20261214/`; 207 checker tests pass):
+  - `inspect FILE` (zero post text; verified on `Hungarian_2025_Filtered_Sent to AI.xlsx`: "No category column...", Hungarian high confidence, 26 groups of 500), `sources` SQLite table + `sources` command (wired into `add`/`submit`/`split`/`ingest`), `ingest FILE` (auto-splits >500-row sheets into 500-row groups as one job), and `languages` overview.
+- App 0.6.8 (build 12, installed; 0.6.7 kept in `runs/_archive/`): Intake now opens with the Add Source preview + auto-split workflow and Recorded Sources list; new **Languages** page (`⌘⇧9`) shows live versions, candidates, noise, release basis, and full version history (`hu2 → hu6 → hu8 → hu10`).
+- Worker was not paused or restarted. Next per the UI plan: **5.7–5.8** (lessons as data + local `candidate draft`, filterable Training log page) and **Phase 6** (Sovereignty & housekeeping).
+
+## 2026-12-14 Europe/Budapest - Antigravity (UI review Phase 4 installed: Outputs, packages, deliveries, filters)
+
+- Core (`checker/packages.py`, `store.py`, `appdata.py`, `home.py`, `__main__.py`; backup `runs/_archive/before-outputs-phase4-20261214/`; 203 checker tests pass):
+  - `package JOB --rows ... --kind delivery|experts-check` builds verified client `.xlsx`, `.evidence.pdf`, `.docx` covering letter, and blind 3-tab experts' sheet (unreleased languages allowed for `experts-check` and marked "held, not released").
+  - `deliveries` SQLite table + `deliveries [--backfill]` + `sent PACKAGE` command; all 5 existing `box/client/` packages backfilled (`hu_first-500_2026-12-11` marked sent 2026-12-11 from journal 73). Unsent built packages surface in **Needs you**.
+  - `rows` and `report` now support `--version` (exact or prefix) and `--category` filters.
+- App 0.6.7 (build 11, installed; 0.6.6 kept in `runs/_archive/`): new **Outputs** page + Version and SPOT-category filters in **Reports** and **Review** (with direct *Review* links per category).
+- Worker was not paused or restarted. Next per the UI plan: **Phase 3** (Sources: `inspect`, `sources` table, Add Source preview + auto-split, and Languages page).
+
+## 2026-12-14 Europe/Budapest - Antigravity (UI review 5.3-5.6 installed: the training loop as buttons)
+
+- Core (`checker/loop.py`, `training.py`, `service.py`, `home.py`, `snapshot.py`, `__main__.py`; backup `runs/_archive/before-training-loop-5.3-5.6-20261214/`; 200 checker tests pass):
+  - `noise`, `marks`, `decide` (verified `--dry-run` against live `hu6` / `claude-hu-20261210d`, matching journal 69 on every mark), `candidate show/new/edit/drop`, one-click `test`, auto-score + auto-decide in `Service._export_completed` (and `candidate show --settle` before the worker's 01:00 restart), gated `promote` (`--override` with reason for owner override), and `rollback` with `--rejudge-done` (tested in staging unit tests).
+  - Hungarian repeat-run noise (`6 of 250`, measured 2026-12-10) recorded in the training log.
+- App 0.6.6 (build 10, installed; 0.6.5 kept in `runs/_archive/`): Training page adds **Candidate & Loop** (noise, candidate editor + live diff, one-click Test Candidate, live test progress + pass/fail mark results, owner-only Promote / Override and Roll Back from history) alongside **Answers & Errors**.
+- Worker was not paused or restarted (still judging `hu10`). Next per the UI plan: **Phase 4** (Outputs and package builder) or **Phase 3** (Sources and Languages).
+
+## 2026-12-13 Europe/Budapest - Claude (hu10 live, context 12,288; judging had stopped 39 h)
+
+- Judging stopped 12-12 01:23 to 12-13 16:55: hu8's fragment line made short posts "unsure" and two groups passed the 30% unsure limit (journal 137). hu10 fixes that line only; it passed all marks (journal 139, 150) and is live as `p8-hu10-fcbc2909cced`; all 26 Hungarian groups are judged again. Hungarian is still not released (79.0% vs 85%, misses 27.9% vs 15%).
+- Model context is 12,288 since 20:05 (`checker/config.py`; owner's yes after the test of journal 146), so posts up to about 10,000 characters are judged instead of failing. Watch speed and swap on the groups with long posts (14-26).
+- The 200-row client test (batch `hu-20261211-b7cd4efc6b`, round r2, hu10) runs first; the package goes to `spot_box/check/client/hu_test-200_2026-12-13/` (letter figures `runs/dev/hu-client-test-200-20261211/FIGURES_hu10.json`). The owner sends it.
+
+## 2026-12-11 Europe/Budapest - Claude (hu8 live for Hungarian; 200-row client test)
+
+- hu8 (from the client's practice part) passed the promote marks of journal 125 on 837 held-out posts and is live (`p8-hu8-dee6a224c5a3`, journal 132, promote with `--rejudge-done`): +3.8 points over hu6 on the same posts, false alarms 12.0%, 7.8 s. Release marks missed (agreement 79.0% vs 85%, misses 28.4% vs 15%), so Hungarian stays held; release is the owner's decision. All Hungarian groups are judged again with hu8 (about 29 h).
+- The client's database mixes two kinds of rows: Istvan_User/Nora_User (mixed labels; hu8 agrees 84.5%) and Abel_User plus unnamed rows (all antisemitic; hu8 67% and 55%). The 200-row letter asks the client whether the second kind was collected because it is antisemitic.
+- The client's answers to the questions are filed (`spot_box/check/client/hu_answers-to-questions_2026-12-11/`) and written into hu9 (`runs/dev/hu7-train-20261211/`), kept for the next candidate with the key-word explanations due next week.
+- 200-row client test: batch `hu-20261211-b7cd4efc6b`, judged by hu8, first in the queue; package tools in `runs/dev/hu-client-test-200-20261211/`.
+
+## 2026-12-11 Europe/Budapest - Claude (Hungarian scored against the client: not released)
+
+- Reference `client-hu-database-20261211` (5,493 posts by the client's team) stored. hu6 failed 2 of 5 release marks (agreement 77.7% vs 85%, misses 28.8% vs 15%; journal 89, 106); the causes are in journal 107. Hungarian stays unreleased; its groups stay held. Waiting for the owner: train hu7 from the client's practice part (held-out 1,058 posts as the test), or release hu6 anyway.
+
+## 2026-12-11 Europe/Budapest - Claude (client: no expert pilot, use their categorized database)
+
+- The client will not hand-categorize the Hungarian pilot; their categorized Hungarian database is the reference instead (journal 87), and a Romanian one is offered. Waiting for the owner to put the file in the box. Then: `feedback import` (`--check` first) against job hu-a98dc868fa if its IDs are from the 2025 Hungarian file (else take its posts in as a training job first), `score` hu6 on the held-out part, and the owner decides the release (a hand edit of the pack's "released" list). Hungarian round 3 (hu6) over all groups ends in about 13 h.
+
+## 2026-12-11 Europe/Budapest - Claude (UI review Phase 2 installed)
+
+- The owner can order the work: Queue page (app 0.6.5, journal 85) and `priority`, `run-next`, `pause --job`, `share` (core journal 84). No order is set in live. The running worker follows order changes only after its 01:00 restart (the Queue page says so until then). Next per the plan: Phase 3 (sources) or 5.3 (pass marks as data).
+
+## 2026-12-11 Europe/Budapest - Claude (UI review Phase 1 installed)
+
+- Dashboard top is Now / Next / Needs you (app 0.6.4, journal 83; core journal 82). `queue` and `needs` in the CLI. The shared `next_round` loads in the worker at the 01:00 restart. Open item from Needs you: 2 Hungarian rows not judged in group 6,501–7,000 (round over "rows without a decision"; not planned, waiting for the owner). Next per the plan: Phase 2 (order the owner controls) or 5.3 (pass marks as data).
+
+## 2026-12-11 Europe/Budapest - Claude (UI review 5.1–5.2 installed)
+
+- When the experts' sheet comes back: app Training → Import expert answers (or `feedback import FILE --job hu-a98dc868fa --check`, then without `--check`). Then `errors --reference experts-hu-…` (practice) to train back; keep the held-out part closed until a candidate is decided against it. Journal 80 (core), 81 (app 0.6.3). Backup `runs/_archive/before-feedback-errors-20261211/`. Next per the plan: Phase 1 (`needs`), or 5.3 (pass marks as data, `decide`).
+
+## 2026-12-11 Europe/Budapest - Claude (UI review Phase 0 installed)
+
+- Phase 0 is live: core (journal 74, 78; backup `runs/_archive/before-phase0-truth-20261211/`) and app 0.6.2 build 6 (journal 79). Staging `runs/dev/live-training-20261210/` equals live `checker/`. The quieter held logging in `service.py` loads at the 01:00 restart; check the log then. Next per the plan: 5.1 `feedback import` and 5.2 `errors` before the experts' categories arrive, then Phase 1. New command `kind JOB client|training|sample --reason` (logged).
+
+## 2026-12-11 Europe/Budapest - Claude (UI review and plan)
+
+- Owner sent the Hungarian pilot to the client (12-11). Review and plan: `docs/UI_REVIEW_ELEPHANT_GOLDFISH_2026-12-11.md`. Found while reviewing: `snapshot` names the oldest unfinished round (the paused German group) as "in work"; the German job shows "0 delivered" because a new round hides delivered ones. Both are Phase 0 items; not fixed yet.
+
+## 2026-12-11 Europe/Budapest - Claude (hu6 live for Hungarian; retired rounds stop)
+
+- hu4 and hu5 failed pass mark 4 (hu5 by one); hu6 passed all six marks against reference `claude-hu-20261210d` (journal 57 marks, 69 decision). Promoted 00:08 with `--rejudge-done`; Hungarian groups 1–3 are re-judged first (`-r3` rounds), then 4–26. German is still paused.
+- Fix in `engine.run_round`: a round blocked by promote while running stops and stays blocked (journal 71). The running worker loads it at the 01:00 restart; the worker was restarted once at 00:09 to stop the old group-4 round.
+- Journal entries 63–67 say "owner" but were scores run by Claude without `--by claude`; entry 68 records the correction. Always pass `--by claude` to `score` too.
+- Pilot for the first human test rebuilt from hu6 at 10:08: `spot_box/check/client/hu_first-500_2026-12-11/` (journal `client_package`). Not sent; the owner sends it. When the experts' categories come back: `reference` (by the client), score hu6 against them, train back with pass marks first.
+- Next candidate (if any) starts from hu6's errors: 13 practice false alarms, mostly the word for Jew near insults. Better: the experts' categories from the pilot, once they come back.
+
+## 2026-12-10 Europe/Budapest - Claude (Hungarian training round 2: hu4 in live, re-judging on promotion)
+
+- Owner: "keep both yellow passages, continue the hungarian training and testing and rejudging and retraining process". Letter finalised (no highlights).
+- hu4 candidate (`p8-hu4-7d0ea9478e1f`) written from practice errors only; reference `claude-hu-20261210b` (250 practice + 100 new held out, judged blind); pass marks logged first (`journal --kind pass_marks`); test rounds `hu-20261210-03283952a0-r1` (hu4, 350) and `-r2` (hu2 fresh, 100 held out).
+- `promote hu --reason "..." --rejudge-done` re-judges the finished Hungarian groups in file order after a promotion. Work files: `runs/dev/hu-train-r2-20261210/`.
+
+## 2026-12-10 Europe/Budapest - Claude (Hungarian first-500 pilot for the client's experts)
+
+- Owner: "Yes, prepare both" (pilot of the first 500 rows and the updated Hungarian letter). Package in `spot_box/check/client/hu_first-500_2026-12-10/`, checked against the original sheet (500/500 rows unchanged, no empty added cells, evidence fingerprint matches). Not sent; the owner sends it. Logged in the training log (`journal --kind client_package`).
+- When the experts' categories come back: store them with `reference` (by the client), score hu2 and the candidate against them, train back with pass marks first (docs/TRAINING.md).
+
+## 2026-12-10 Europe/Budapest - Claude (one live system: training log and test rounds in live)
+
+- Owner's rule: one system, the live one; training runs in it and is logged. The copies in `runs/dev/hu-train-20261210/` (hu2 baseline, first hu3 test) were made before the rule; the hu3 copy test was stopped at 33/250 and live Hungarian resumed at 15:44.
+- Installed 15:51 by `runs/dev/live-training-20261210/install.sh`; today's history written by `backfill.py` (marked backfilled). Method and commands: `docs/TRAINING.md`. App 0.6.1 has the Training log panel.
+- Test rounds `hu-20261210-19ee97ca60-r1` (hu2) and `-r2` (hu3) scored 17:02: hu3 missed pass mark 4 (3 of 9 practice errors fixed, 5 needed); hu2 stays live, hu3 stays the candidate (journal entry 28). Next training: from the practice errors hu3 still makes (7 false alarms), with new pass marks logged first.
+- Fix installed 19:09 (`install_made_way.sh`): Hungarian group 1 had waited since 15:52 because a round that made way for a test round was skipped for the rest of the pass; it now continues right after the test round. Groups 1-3 order: 2 and 3 are done and held, group 1 continues, then group 4.
+- Watch: a running normal round stops after the row in progress when a test round is planned, and continues afterwards. Retired rounds of a replaced version no longer count as bad batches.
+
+## 2026-12-10 Europe/Budapest - Claude (Hungarian notes hu2; full Hungarian run restarted)
+
+- Sample (H4) read with `runs/dev/hu-sample-20261210/read_sample.py` (figures and reasons only, `sample_result.txt`). Speed fine; the model invented meanings of unknown words in a few posts. Hungarian paused 14:46 (`pause --language hu`), hu2 checked on 39 posts in a copy (`runs/dev/hu2-check-20261210/`), installed 14:56 by `install_hu2.sh`.
+- The 26 hu1 rounds (only group 1 had started, 8 rows) are `blocked` with a `replaced` event each; `resume` was run once only to restart the count of bad batches (nothing was paused); hu2 rounds `-r2` planned for all 26 groups; Hungarian resumed. 0 safeguard pauses.
+- Watch: the Hungarian notes label is no longer fixed in the tests (regex). L9 (do not invent meanings) is a candidate for the shared core; German has not been tested with it.
+
+## 2026-12-10 Europe/Budapest - Claude (German paused; all Hungarian rows queued)
+
+- Owner: "pause the german and start to work on the Hungarian rows". Built a per-language pause (`pause --language`, file `runs/checker/PAUSED_LANGUAGES.json`; engine stops a started round of a paused language after the row in progress; `next_round` leaves paused languages out; the inbox is taken when only paused languages' rounds are left); 151 tests OK; installed 14:23; backup `runs/_archive/before-language-pause-20261210/`.
+- German paused (reason recorded): round r4 of `de_flagged_batch001` at 332/500, 124 groups pending. Resume: `spot-checker -m checker resume --language de`.
+- Hungarian: `split --language hu --rows without-category --name hu_2025` made 26 groups (12,739 rows), added to live one by one; the 150-post sample runs first (started 14:23). About 26 hours of model time (repeats and the sample's posts reuse answers). Every Hungarian group is held (untested language) until the owner releases Hungarian; held groups do not pause the worker.
+
+## 2026-12-10 Europe/Budapest - Claude (Hungarian started: H1 installed, notes written, sample queued, request drafted)
+
+- Owner: "Yes, start Hungarian" (all five plan decisions as recommended). H1 installed in live at 14:04 between rows of the German re-judge, which continued: language layers with pinned core (German label unchanged), taking turns, "Primary Key" ID alias, Hungarian pack `p8-hu1-4414d402caf2`; 147 tests OK; backup `runs/_archive/before-language-layers-20261210/`.
+- Knowledge: `docs/knowledge/DECISIONS.md`, `LESSONS.md`, `locales/hu-HU.md`; model notes `checker/languages/hu.language.txt`, `checker/cultures/hu-HU.txt`; status board `docs/LANGUAGES.md`. The Hungary sources are named but not yet saved in `spot_box/`.
+- Sample: 150 distinct Hungarian posts (`runs/dev/hu-sample-20261210/`), batch `hu-20261210-995a8f7a7f`, runs after the German group in progress; output held (untested language).
+- Request to the client (English + Hungarian, Word): `spot_box/check/client/hu_reference-request_2026-12-10/`. Not sent; the owner sends it.
+- Found: repeated texts are already judged once (answer store), so decision 5 needed no code.
+
+## 2026-12-10 Europe/Budapest - Claude (languages plan: parallel projects, shared and local knowledge)
+
+- The owner put the 2025 files of eight languages in `spot_box/in/` (not watched by the worker; nothing started): Hungarian 12,726 posts, English 13,029, French 83,850, German 87,898 (the 62,024 of the live job plus 25,905 new), Arabic 9,971, Romanian 1,844, Russian 4,540, Spanish 722. No client category column in any file; about 15 days of model time in all.
+- Plan `docs/LANGUAGES_PLAN_2026-12-10.md`: knowledge in three layers (shared core, language, culture per country), each entry explaining meaning and context, never word lists; each language a project with its own pack, pinned core version, check set, release and status line (`docs/LANGUAGES.md`); lessons from one language proposed to others and accepted per language; round priority so languages share the one model; Hungarian first (H1-H7), asking the client for their human-expert Hungarian categories as reference. Five owner decisions open. Nothing changed in live.
+
+## 2026-12-10 Europe/Budapest - Claude (plan steps 3-4: p8 released; all rows judged again)
+
+- Owner: "Yes, release p8". `install_p8.sh` ran while idle: backup `runs/_archive/before-p8-release-20261210/`, release record in `checker/languages/de.json` (basis names the two missed pass marks), README line, 139 tests OK, worker restarted (pid 42122). `doctor` all OK.
+- `queue_all.py --go` planned a round over all rows of all 125 German groups: 62,024 tasks, flagged groups first (from `de_flagged_batch001` round 4), then the groups without a category. First p8 rows in live at 8.8 s per row. 2,997 older pending tasks belong to blocked or stopped rounds and never run.
+- Next: watch the run (about 6 days, ends around 16-17 December); then step 5: deliver the new files with a list of the files they replace, and a letter to the client (owner sends) with the D1 question.
+
+## 2026-12-10 Europe/Budapest - Claude (plan steps 0-2: unattended fixes installed; p8 checked; release decision open)
+
+- Owner's yes ("Yes, start") with decisions D1-D3 as recommended. Step 0 installed 12:50 in live (held groups no longer pause the worker; real model names only; category shift compared within one instruction version; early checks from 50 rows and 8 cases); backup `runs/_archive/before-unattended-fixes-20261210/`; 139 tests pass. `de_nocategory_pos14501-15000` and `pos18501-19000` delivered; `de_flagged_pos27001-27500` and `pos30501-31000` still held for a real category shift (judged again in step 4).
+- p8 written in `runs/dev/judge-instructions-p8-20261210/` (first draft `p8-9d82fdda60fd`, 1,644 words): every claim about Israel counts even when the post mainly attacks someone else; 3D test in the client's words; D1 (own genocide, ethnic cleansing or apartheid accusation = demonization); D2 (boycott of Israel as a whole = double standard); Nazi concepts applied to Israel = example 10.
+- Checked on 120 posts (`runs/dev/p8-check-20261210/`): client examples all right, 108/761/1078 kept, 22 of 40 misses moved (mark 25), 1 of 20 agreed lost (mark 0), 1 of 30 clean flagged, 8.4 s per row. A second draft did worse (broke 6 earlier-feedback posts) and was dropped. Tuning stopped as planned; results in the plan, section 8.
+- Open: the owner decides whether to release the first draft. Live still on p7. Release script ready: `install_p8.sh`, then `queue_all.py --go`.
+
+## 2026-12-10 Europe/Budapest - Claude (status; client's third feedback; plan written)
+
+- Live {spot} healthy and idle since 9 December 19:13: the German job (62,024 rows) is 94.2% delivered (58,443 rows; 23,000 judged with p4, 35,443 with p7). Held: 5 groups (2,081 rows), 4 of them false holds by the model-name check ("6b", "261b", "35B", "GRANITE" in explanations), 1 the 81-row last group (category shift). Stopped early, unfinished: 16001–16500, 32001–32500, nocategory 26001–26500. Safeguard pause stopped live from 4 Dec 11:49 to 7 Dec 12:02. p7 speed 7.2 s per row (median 6.7) over 36,595 rows; nightly 01:00 restart every night; swap 5–6 GB written per working day.
+- Client's third feedback (Hungarian, via the owner): stricter is the right direction; most remaining inconsistencies are Israel-related antisemitism let off; boycott of Israel = double standard = Anti-Israel; layered posts (item 2397) missed. Item 2397 regressed with p7 (p4 had Anti-Israel) because of p7's target rule.
+- Plan: `docs/IMPROVEMENT_PLAN_2026-12-10_client-feedback-3.md` (step 0 unattended running, p8, check on ~110 posts, release, re-judge all rows). Owner decisions D1–D3 open. Nothing changed in live.
+
+## 2026-12-03 Europe/Budapest - Claude (p7 released into live; next 500 delivered from live work)
+
+- Owner, 16:30: the first 500 are closed; send the client a simple xlsx of the next 500 based on the feedback, from SPOT's real work, with SPOT updated ("make sure that spot updated and give me an xls from s real work results").
+- Live paused 16:37:22 right after `de_flagged_pos23501-24000` finished with p4 (delivered 16:37:31, all checks passed), so no group mixes versions. p7 (`p7-e1b05efc8b6f`) installed from `runs/dev/install-p7-live-20261203/` (`install.sh`); backup of code and database `runs/_archive/before-p7-release-20261203/`; 136/136 tests; worker restarted 53979 → 87310 and resumed 16:38:20.
+- New rule: `languages/de.json` lists p7 under `released` (owner, date, basis). Such a version passes `model_and_prompt_are_the_tested_ones`; its rows say "no test figures" / "not measured" (p4's figures are never borrowed, p4 stays `tested_with`); the evidence record quotes the release basis. Changed: `prompt.py`, `prompts/`, `checks.py`, `evidence.py`, `appdata.py` (doctor), `README.md`, two new tests.
+- The next 500 judged again in live as `de-20261201-1452d75e53-r2` (16:38–17:50, median 7.6 s, mean 8.7 s per row): delivered, all checks passed, 19/19 client-file checks, no empty cell, every row p7. Their Anti-Israel 211: SPOT Anti-Israel 68, not antisemitic 140; their not antisemitic 216: SPOT antisemitic 22; 78 rows changed against p4. 477 of 500 categories equal the separate p7 run of the afternoon (the model server is not fully repeatable at the edge).
+- For the client: `spot_box/check/client/de_next-500_2026-12-03/spot_germany_next-500-categorised_2026-12-03.xlsx` and its `.evidence.pdf` (copies of the live `out/de/…_r2` files). Not sent. The letter package in `de_feedback-request_2026-12-03/` asks for first-500 decisions and is superseded by this; do not send it.
+- All new groups now use p7. First one, `de_flagged_pos24001-24500`, delivered 18:59:52 with every check passed.
+
+## 2026-12-03 Europe/Budapest - Claude (next 500 judged again with p7; package rebuilt, not sent)
+
+- With the owner's yes, live {spot} was paused 15:04:33–16:20:33 (76 minutes) while p7 (`p7-e1b05efc8b6f`) judged the same next 500 rows (items 2380–4568) in a separate copy (`runs/dev/next500-p7-20261203/`). 500 rows, 0 failed; about 9.1 s per row overall, median 7.7 s. Held only by `model_and_prompt_are_the_tested_ones` (p7 untested), as intended; 19/19 client-file checks passed; every row carries Prompt Version `p7-e1b05efc8b6f`.
+- Compared with p4 on the same rows (`summary.json`): their Anti-Israel 211, SPOT agrees 64 (p4 58, p5 60), still not antisemitic 144 (p4 150, p5 147), of which 95 speak of genocide; their not-antisemitic 216, SPOT antisemitic 18 (p4 38, p5 31), Holocaust Denial on those 4 (p4 8), Conspiracy 0 (p4 4); 78 rows changed category; 247 confirmed (p5 228).
+- Package rebuilt in `spot_box/check/client/de_feedback-request_2026-12-03/` by `runs/dev/next500-p7-20261203/finish_package.sh`: p7 client file and evidence record, next-500 decision sheet (250 rows), letter with the p7 figures, zip sha256 `ae1e7bbb801bc0216db266ddb00bd55fba72ed6928d7a099cfb643fbc0a93760`. The p5 versions moved to `superseded-p5-20261203/` in the same folder (none deleted). Not sent: the owner sends it.
+- After the resume the worker continued `de-20261203-1f2a33ce01-r1` (357 of 500 done at 16:20).
+
+## 2026-12-03 Europe/Budapest - Claude (next 500 with p5 for the client's quality check; package ready)
+
+- With the owner's yes, live {spot} was paused 11:40:49–13:03:57 while p5 judged the next 500 categorised rows (items 2380–4568, `de_flagged_pos00501-01000`) in a separate copy with its own data (`runs/dev/next500-p5-20261203/`). 500 rows, 0 failed; about 10 s per row (p4: 6.6 s). The file was held only by `model_and_prompt_are_the_tested_ones` (p5 untested), as intended; 19/19 client-file checks passed.
+- Compared with p4 on the same rows (`summary.json`): their Anti-Israel 211, SPOT agrees 60 (p4: 58), still not antisemitic 147 (p4: 150), of which 94 speak of genocide; their not-antisemitic 216, SPOT antisemitic 31 (p4: 38); 73 rows changed category.
+- Package for the owner to send, `spot_box/check/client/de_feedback-request_2026-12-03/`: letter (`spot_germany_review-and-next-500_letter_2026-12-03.docx`), first-500 decision sheet, next-500 client file and evidence record, next-500 decision sheet (269 rows), all five in `spot_germany_review-and-next-500_2026-12-03.zip` (sha256 afc2fc74…). Not sent.
+- Also today: FBI Threat Intimidation Guide (72 languages) saved to `spot_box/FBI/`; BOND reports read; `docs/REFERENCE_SOURCES.md`; labelling rules in `docs/GOLD_SET_PROTOCOL_HU.md`; SSOT rules in the p5 copy. After the resume the worker finished `de_flagged_pos22501-23000` round 2 (checks passed, delivered).
+
+## 2026-12-03 Europe/Budapest - Claude (check fixes installed, 11:32)
+
+- With the owner's yes: `checker/checks.py`, `checker/client.py` and the tests replaced by the tested copy (backup `runs/_archive/before-check-fixes-20261203/`); 134/134 tests in the live folder; worker restarted gracefully at 11:32:05 (new pid, continued its round).
+- Held group `de_flagged_pos21001-21500` checked again with the live code and delivered to `out/de/` with its evidence record (all checks passed, 19/19 client-file checks). The held copies and their details moved to `runs/_archive/held-before-check-fixes-20261203/`, so the delivered file keeps its normal name.
+- Round `de-20261203-72abd43b87-r2` planned over the 231 unjudged rows of `de_flagged_pos22501-23000` (`--select unfinished`); the worker takes it after the group in progress. Its `STOPPED_EARLY__…-r1.json` notice stays in `held/de/` as the record of the stop.
+
+## 2026-12-03 Europe/Budapest - Claude (two false stops found; check fixes built; p5 updated from IHRA PDFs)
+
+- **Live, found while searching:** group `de_flagged_pos21001-21500` held at 08:31 only by the client-file check (one reason said "criticism of Israel like any other country": a false alarm of the 5.1 check); group `de_flagged_pos22501-23000` stopped early at 10:59 (269 of 500) because six copies of one campaign post, differing only in links, got the same reason. 731 rows wait for a person. Nothing live was changed.
+- **Fix built, not installed:** `runs/dev/check-fixes-20261203/` (record `CHANGES.md`): leaks are 25+ words copied from the instructions or a file path; copies differing only in links count as one post. 134/134 tests; dry run on both real cases passes.
+- **p5 updated** from the official IHRA PDFs the owner saved in `spot_box/IHRA/`: the 11 examples confirmed word for word; Holocaust Denial written out from the IHRA definition of denial and distortion (relativization kept, as in the client's guide); Israel compared with the Nazis stays Anti-Israel. Now `p5-82e5a381fe5d`, 1,103 words; 128/130 tests (2 = untested gate).
+- The request letter gained a fourth question: should trivialising comparisons ("climate Holocaust", yellow "unvaccinated" star) be Holocaust Denial, as the client's guide says, or not antisemitic in themselves, as IHRA's guidance says.
+
+## 2026-12-03 Europe/Budapest - Claude (I1: request for the client's decisions, about 11:20)
+
+- Draft for the owner to send, not sent: `spot_box/check/client/de_feedback-request_2026-12-03/` holds the letter (`..._request-for-your-decisions_2026-12-03.docx`) and the decision sheet (`..._your-decisions_2026-12-03.xlsx`): 261 rows of the first-500 file (165 + 35 + 24 disputes, 37 unsure; item 108 included), a yellow column for their final category, optional IHRA example and note, and a tab for other rows. Checked: every row matches the delivered file. Builders in `runs/dev/client-feedback-request-20261203/`.
+- The letter also corrects the 2 December test figures for Anti-Israel rows (AI-made reference) and asks for the TEV survey statements.
+- **Mistake:** a download loop wrote holocaustremembrance.com's 403 page over the owner's own `spot_box/IHRA/IHRA-non-legally-binding-working-definition-of-antisemitism-1.pdf`; no other copy existed. The error pages were removed; the owner downloads the IHRA PDFs in Safari (the site refuses automated downloads).
+
+## 2026-12-03 Europe/Budapest - Claude (I2: new Judge instructions drafted in a copy)
+
+- Draft `p5-4eff4f4794b3` in `runs/dev/judge-instructions-20261203/` (record: `CHANGES.md`, diff: `instructions-p4-to-p5.diff`). Live {spot} unchanged, still `p4-788a9ce0de66`.
+- Adds the IHRA 11 examples with categories, "Zionism is racism" under example 7 (and the TEV survey statement), a target-and-stance check (a Nazi comparison counts only when aimed at Israel, Israelis, Zionists or Jews; item 108), hidden antisemitism through "Zionists"/"Israel", and keeps "reporting is not endorsement". The reason names the IHRA example. 353 → 918 words.
+- IHRA wording: official copies refused automated reading; examples 5–11 checked word for word against Wikipedia's quotations of the official text, 1–4 against the client's guide.
+- Tests in the copy: 128/130; the 2 failures are the untested-instructions gate (by design). With the gate satisfied in a throwaway copy: 130/130.
+- Not tested on posts yet (I3). Installing it before I3 would hold every new group (`model_and_prompt_are_the_tested_ones`).
+
+## 2026-12-03 Europe/Budapest - Claude (client feedback: improvement plan)
+
+- The client reviewed disputed rows: {spot} is too lenient on Anti-Israel antisemitism, does not use the IHRA 11 examples (e.g. "Zionism is racism", TEV survey statement), and called item 108 (a condemnation of pro-Hamas marches) Anti-Israel. Reporting is handled correctly.
+- Our records agree: of 8,396 rows the client flagged Anti-Israel we said Not Antisemitic on 4,423; that is 88% of all "they antisemitic, we not" disputes.
+- Plan written: `docs/IMPROVEMENT_PLAN_2026-12-03_client-feedback.md` (proposal, nothing built). Cause: our instructions shortened the client's own guide (IHRA examples, "Israel as a racist project"); the AI-made answer key shares the leniency, so test figures for these rows overstate reliability.
+
+## 2026-12-02 Europe/Budapest - Claude (client-format delivery installed, 15:31)
+
+- Package 5.1 (per group) installed with the owner's yes: `checker/client.py`, `evidence.py`, `formats.py`; `export.py`, `config.py`, `appdata.py`, `sheets.py`, `__main__.py` changed. Built and tested in `runs/dev/client-delivery-20261202/` (record `INSTALL.md`); 130 tests pass live.
+- 125 format files made from the original (19 s, 1.2 GB once). Worker restarted 15:31, judging again after 18 s, model not reloaded.
+- 26 delivered groups written again from saved answers: all in `out/de/` with evidence, every check passed; separate scan of all 26 files: 12,600 rows, 0 empty added cells, 0 model names. The worker's file for the first 500 rows equals the hand-made client file except 2 quotes (trailing space kept).
+- Old 27-column files: `spot_box/check/superseded/de/27-column-before-client-format-20261202/` (78 files, none deleted). Backup of code, documents and database: `runs/_archive/before-client-delivery-20261202/`.
+- Mistake, no harm: the first re-issue run imported the separate copy's code and made an empty database in the copy's folder; nothing was written to live; the empty file was removed and the run repeated with the live code.
+- The next three groups (16:23, 17:23, 18:32) arrived by themselves in the client format, every check passed: per-group delivery is done. Next: the combined job file and draft letter, or package 5.2.
+
+## 2026-12-02 Europe/Budapest - Claude (production plan, about 14:10)
+
+- Written on the owner's request: `docs/PRODUCTION_PLAN_2026-12-02.md` (proposal). Packages 5.1 (delivery in the client format by the worker), 5.2 (no waiting for a person) and 5.3 (memory and speed) come first; section 7 lists eight owner decisions.
+- Nothing built or installed for it yet.
+
+## 2026-12-02 Europe/Budapest - Claude (one slot and guard change, 12:53 and 13:20)
+
+- 12:53, owner's yes: model server on one request slot (`OLLAMA_NUM_PARALLEL=1`), kept across restarts by the rewritten `script/ollama-serve-guard.sh` (restarts the Ollama app at most once per start of the Mac). It did not stop the surges.
+- Cause found (strong evidence, not proof): the Ollama MLX runner's prefix cache of past requests (about 130 MB per row, no size setting) overshoots once after each model load and then settles; {spot}'s guard reloaded the model at the overshoot peak (swap growth 6 GB), restarting it 47 times overnight. Details: `runs/dev/swap-investigation-20261202/FINDINGS.md`.
+- 13:20, owner's yes: guard swap-growth limit 6 GB to 16 GB (`checker/config.py`); worker restarted only, judging again after 15 s, model not reloaded. Backups: `runs/_archive/before-one-slot-20261202/`, `runs/_archive/before-guard-limit-20261202/`.
+- Watching: `after_guard_change.py` summary at about 13:46; the memory recorder runs until about 01:00. Expected after tonight's 01:00 restart: one overshoot, no guard reload.
+
+## 2026-12-02 Europe/Budapest - Claude (swap investigation, about 12:50)
+
+- Findings and options: `runs/dev/swap-investigation-20261202/FINDINGS.md`. In short: the model server plans about 24 GiB of 32 (two request slots, {spot} needs one); surges to 29-31 GB every ~10 minutes from 01:00 to 11:31 wrote the 571 GB; the guard's 6 GB limit sits at the surge peak (47 reloads). Trigger of the surges not established.
+- A recorder runs in a terminal tab until about 01:00 (`spot-memrecorder`, `samples-2.csv`). It only reads.
+- Nothing on the live system was changed. Recommended first step, needs the owner's yes: one request slot (`OLLAMA_NUM_PARALLEL=1`).
+
+## 2026-12-02 Europe/Budapest - Claude (client file: role names, no empty cells, about 12:45)
+
+- Owner's rules: reports use the role names The Judge, The Cleaner, The Shortener, The Healer instead of exact model names; no empty cell anywhere; every delivery has an evidence file.
+- Client folder `spot_box/check/client/de_first-500_2026-12-01/`: Excel rebuilt (`build_client_file_v2.py`, checked by `check_client_file_v2.py`: 0 problems), letter and evidence PDF updated to match. Earlier builds are in `spot_box/check/client/superseded/`. Nothing sent.
+- Register of exact models: `docs/MODEL_VERSIONS.md` and `docs/model_versions.json` (the build refuses a model that is not in it).
+- Judge Score = share of test cases in which the answer key agreed with that kind of verdict; Confidence Score = the same for the chosen category; both with their counts. They are not per-post probabilities. A real per-post figure would need a change to how The Judge is asked.
+- **Not done:** the live checker still writes the 27-column report with the exact model name and ten empty columns. Making it write the client format for every group is the next step and needs the owner's yes.
+
+## 2026-12-02 Europe/Budapest - Claude (first nightly restart, about 11:50)
+
+- The 01:00 job worked: launchd started it, `shutdown` restarted as root, SPOT judged again 57 s after its last row, nothing lost. Evidence §16.
+- **Open and serious: swap.** 571 GB written to swap between 01:00 and 11:50; the memory guard paused the worker 47 times; throughput held at about 475 rows an hour. Not seen the evening before with the same work. Cause unknown; nothing changed on the live system. Evidence §12, `docs/evidence/2026-12-01-nightly-restart/first-nightly-restart.txt`.
+- **Decided:** every delivery to the client includes an evidence file. The first one (PDF) is made by `runs/dev/client-first500-20261201/build_evidence.py` and sits with the Excel file and letter; the letter mentions it. Making it automatic for every delivered group belongs in the production plan.
+- Direction from the owner: deliver evidence, continuous delivery, no more test campaigns, training from time to time; production environment and workflow plan after the swap problem is fixed.
+- Client file and letter: letter now signed as `{spot}` and dated 2 December 2026; recipient TEV confirmed by the owner (no placeholders left). Nothing sent.
+
+## 2026-12-01 Europe/Budapest - Claude (client file and covering letter, about 18:15)
+
+- On the owner's request, in `spot_box/check/client/de_first-500_2026-12-01/`: an Excel file and a covering letter (Word). **Nothing was sent.** The letter has highlighted fields to fill in.
+- The 500 rows are the **first 500 with a category** (original sheet rows 10-1,434). Of the sheet's first 500 rows, 328 have no category and are not judged yet.
+- File: the original sheet (tab, formatting, three columns) reduced to those rows, plus the 24 report columns, plus 8 columns (verdict, dispute type, quote, quote found, test support, test evidence, result id, judging time). Differs from the internal records on purpose: 12 quotes not found in their post are left empty; `SPOT Checked At` is the real judging time.
+- Later: the owner confirmed these 500 rows. In the letter the recipient is filled as TEV (from project records, left highlighted for the owner to confirm); the sender fields are still open.
+- Built and checked by `runs/dev/client-first500-20261201/` (`build_client_file.py`, `check_client_file.py`: 0 problems, `build_letter.py`). Not opened in Excel.
+- Before promising the client anything about data handling: during development, command results in the AI coding session contained text of at least 25 stored posts, and the test reference was AI-labelled. The letter makes no data-handling promise.
+
+## 2026-12-01 Europe/Budapest - Claude (restart observed, 17:53)
+
+- The Mac restarted through **macOS Software Update** (17:52:44), not through the restart job's program, which never ran. macOS stayed 27.2; 27.2.1 is still listed.
+- SPOT came back by itself: first row 45 s after the start, saved work intact, 9 of 9 health checks. Evidence §16.
+- **Next:** after 01:00, run `.venv/bin/python -B checker/ops/check_after_restart.py` and read `/Library/Logs/spot-nightly-restart.log`; it should hold "nightly restart".
+
+## 2026-12-01 Europe/Budapest - Claude (supervised restart test, prepared about 17:52)
+
+- On the owner's instruction the restart command is waiting in a terminal for the owner's password. State before: `runs/checker/logs/before-restart-20261201.json`. macOS 27.2; update 27.2.1 was listed as available.
+- **After the restart**, from the repository root: `.venv/bin/python -B checker/ops/check_after_restart.py`, then `.venv/bin/python -B runs/dev/report-layout-20261201/watch_next_report.py` (checks the first report the new code's worker writes). Compare with the saved state, record the result in evidence §16, and update `docs/DECISIONS_2026-12-01.md` and `README.md`.
+
+## 2026-12-01 Europe/Budapest - Claude (nightly 01:00 restart)
+
+- Installed 17:47 with the owner's password: `com.spot.nightly-restart`, program in `/Library/Application Support/spot/` (root-owned). Verified loaded, not yet run; installed files equal `checker/ops/`.
+- **Next:** observe a real restart (supervised, or the first one at 01:00), then run `.venv/bin/python -B checker/ops/check_after_restart.py`. Check which program starts the model server.
+- Remove: `sudo sh checker/ops/install-nightly-restart.sh --remove`. Evidence: `docs/EVIDENCE_2026-12-01.md` §16.
+- Nothing committed.
+
+## 2026-12-01 Europe/Budapest - Claude (report layout restored)
+
+- On the owner's approval, installed the established report layout (sender's sheet plus the 24 old columns); SPOT details and check files now go to `box/details/`. Worker restarted gracefully at 17:21 (judging again after 21 s).
+- Five delivered groups (2,100 rows) written again from saved answers; replaced-layout files moved to `box/superseded/de/`, none deleted.
+- Backup of code, documents and database from before: `runs/_archive/before-report-layout-20261201/`.
+- Undo: copy the four files `checker/{export.py,appdata.py,README.md,tests/test_checker.py}` back from that backup and restart the worker; it restores the replaced 14-column layout.
+- Not done: PDF reports, nightly 1 AM restart, continuous learning, swap. Evidence: `docs/EVIDENCE_2026-12-01.md` §15.
+- Nothing committed.
+
+## 2026-12-01 Europe/Budapest - Claude (rebuild, 24/7, app refactor, documentation)
+
+- Replaced the three-lane pipeline with `checker/` (one blind model call, comparison in code); released `p4-788a9ce0de66`.
+- First 500 German flagged rows delivered; the remaining 32,081 queued in 65 batches; 24/7 on as `spot-checker`.
+- Refactored the original app onto the checker (version 0.6.0). A simple substitute app made first was withdrawn.
+- Old model services disabled; old app kept in `runs/_archive/` as `*.app-disabled` — opening 0.5.2 resumes the old run.
+- Evidence: `docs/EVIDENCE_2026-12-01.md`. Decisions and open items: `docs/DECISIONS_2026-12-01.md`. Operation: `docs/CHECKER_RUNBOOK.md`.
+- Later the same day, on the owner's decision: the 29,443 rows without a category were queued after the others (59 batches); safeguards and app adapted (evidence §13).
+- Open: swap cause; commit and version; days-long and reboot tests; format of returned analysis; what an empty category means.
+- Nothing committed.
+
 ## 2026-11-11 Europe/Budapest - Delivery (operator safeguards, measured route swap, model decision)
 
 - Committed and merged the body of work that had been sitting uncommitted in the working tree: SSOT 0.4, failure policy and review routing, human case decisions and threat reports, automatic any-positive reporting, the native reports surface, the model-free contract regressions, CI, and documentation reconciliation. PR #84, merge commit `5da4f7c`, 23 reviewed commits.

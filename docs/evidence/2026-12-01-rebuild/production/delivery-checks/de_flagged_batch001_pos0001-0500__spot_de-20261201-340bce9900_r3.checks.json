@@ -1,0 +1,104 @@
+{
+  "batch_id": "de-20261201-340bce9900",
+  "round_id": "de-20261201-340bce9900-r3",
+  "round_no": 3,
+  "source_name": "de_flagged_batch001_pos0001-0500.xlsx",
+  "language": "de",
+  "rows": 500,
+  "assessed_rows": 499,
+  "model": "qwen3.8:27b",
+  "model_digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+  "prompt_version": "p4-788a9ce0de66",
+  "intake_warnings": [],
+  "verdicts": {
+    "confirm": 238,
+    "dispute": 224,
+    "unsure": 37,
+    "not_assessed": 1
+  },
+  "dispute_types": {
+    "both_antisemitic_different_category": 35,
+    "their_flag_antisemitic_we_say_clean": 165,
+    "their_flag_clean_we_say_antisemitic": 24
+  },
+  "category_shares": {
+    "Not Antisemitic": 0.685370741482966,
+    "Anti-Israel": 0.1963927855711423,
+    "Anti-Judaism": 0.008016032064128256,
+    "Holocaust Denial": 0.018036072144288578,
+    "Classical Antisemitism": 0.03006012024048096,
+    "Latent Antisemitism": 0.012024048096192385,
+    "Conspiracy Theories": 0.050100200400801605
+  },
+  "reused_answers": 498,
+  "checks": [
+    {
+      "name": "round_finished",
+      "status": "pass",
+      "detail": "pending 0, failed 0, status complete"
+    },
+    {
+      "name": "every_row_answered",
+      "status": "pass",
+      "detail": "0 rows without any result, 0 failed in this round"
+    },
+    {
+      "name": "few_unassessable_rows",
+      "status": "pass",
+      "detail": "1 of 500 could not be assessed (empty, too long or unreadable)"
+    },
+    {
+      "name": "quotes_come_from_the_post",
+      "status": "pass",
+      "detail": "12 of 499 quotes not found in the post"
+    },
+    {
+      "name": "reasons_are_concise",
+      "status": "pass",
+      "detail": "0 of 499 reasons over 600 characters"
+    },
+    {
+      "name": "reasons_are_not_stock_text",
+      "status": "pass",
+      "detail": "most repeated reason used for 1 different posts (limit 9)"
+    },
+    {
+      "name": "unsure_not_excessive",
+      "status": "pass",
+      "detail": "37 of 499 unsure"
+    },
+    {
+      "name": "no_category_flood",
+      "status": "pass",
+      "detail": "within limits"
+    },
+    {
+      "name": "categories_close_to_last_accepted_batch",
+      "status": "pass",
+      "detail": "largest change: Not Antisemitic -5% against de-20261130-9a8b8d3033"
+    },
+    {
+      "name": "language_tested",
+      "status": "pass",
+      "detail": "runs/checker-validation/FINAL_CHECK_RESULTS.md: 197 held-out posts, seven of eight pre-set marks passed. Exact category was 70.6% against a mark of 71.0% (one post short). The owner released this version on 2026-12-01 despite that miss. Measured against an AI-labelled reference set, not human truth."
+    },
+    {
+      "name": "model_and_prompt_are_the_tested_ones",
+      "status": "pass",
+      "detail": "all results come from the tested model, prompt and settings"
+    },
+    {
+      "name": "their_flag_column_present",
+      "status": "pass",
+      "detail": "found"
+    },
+    {
+      "name": "original_columns_unchanged",
+      "status": "pass",
+      "detail": "all original columns identical on 500 rows"
+    }
+  ],
+  "passed": true,
+  "delivered": true,
+  "written_at": 1796128735
+}

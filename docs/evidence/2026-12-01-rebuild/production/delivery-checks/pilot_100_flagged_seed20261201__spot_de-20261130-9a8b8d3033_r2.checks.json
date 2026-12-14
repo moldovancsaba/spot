@@ -1,0 +1,103 @@
+{
+  "batch_id": "de-20261130-9a8b8d3033",
+  "round_id": "de-20261130-9a8b8d3033-r2",
+  "round_no": 2,
+  "source_name": "pilot_100_flagged_seed20261201.xlsx",
+  "language": "de",
+  "rows": 100,
+  "assessed_rows": 100,
+  "model": "qwen3.8:27b",
+  "model_digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+  "prompt_version": "p4-788a9ce0de66",
+  "intake_warnings": [],
+  "verdicts": {
+    "dispute": 41,
+    "unsure": 7,
+    "confirm": 52
+  },
+  "dispute_types": {
+    "their_flag_antisemitic_we_say_clean": 32,
+    "their_flag_clean_we_say_antisemitic": 4,
+    "both_antisemitic_different_category": 5
+  },
+  "category_shares": {
+    "Not Antisemitic": 0.74,
+    "Anti-Israel": 0.16,
+    "Anti-Judaism": 0.0,
+    "Holocaust Denial": 0.01,
+    "Classical Antisemitism": 0.05,
+    "Latent Antisemitism": 0.01,
+    "Conspiracy Theories": 0.03
+  },
+  "reused_answers": 100,
+  "checks": [
+    {
+      "name": "round_finished",
+      "status": "pass",
+      "detail": "pending 0, failed 0, status complete"
+    },
+    {
+      "name": "every_row_answered",
+      "status": "pass",
+      "detail": "0 rows without any result, 0 failed in this round"
+    },
+    {
+      "name": "few_unassessable_rows",
+      "status": "pass",
+      "detail": "0 of 100 could not be assessed (empty, too long or unreadable)"
+    },
+    {
+      "name": "quotes_come_from_the_post",
+      "status": "pass",
+      "detail": "0 of 100 quotes not found in the post"
+    },
+    {
+      "name": "reasons_are_concise",
+      "status": "pass",
+      "detail": "0 of 100 reasons over 600 characters"
+    },
+    {
+      "name": "reasons_are_not_stock_text",
+      "status": "pass",
+      "detail": "most repeated reason used for 1 different posts (limit 3)"
+    },
+    {
+      "name": "unsure_not_excessive",
+      "status": "pass",
+      "detail": "7 of 100 unsure"
+    },
+    {
+      "name": "no_category_flood",
+      "status": "pass",
+      "detail": "within limits"
+    },
+    {
+      "name": "categories_close_to_last_accepted_batch",
+      "status": "skipped",
+      "detail": "no earlier accepted batch of this language to compare with"
+    },
+    {
+      "name": "language_tested",
+      "status": "pass",
+      "detail": "runs/rebuild-bench-20261130/RESULTS.md. Measured against an AI-labelled reference set, not human truth."
+    },
+    {
+      "name": "model_and_prompt_are_the_tested_ones",
+      "status": "fail",
+      "detail": "untested: qwen3.8:27b 47951e4a6661 p4-788a9ce0de66"
+    },
+    {
+      "name": "their_flag_column_present",
+      "status": "pass",
+      "detail": "found"
+    },
+    {
+      "name": "original_columns_unchanged",
+      "status": "pass",
+      "detail": "all original columns identical on 100 rows"
+    }
+  ],
+  "passed": false,
+  "delivered": false,
+  "written_at": 1796077578
+}

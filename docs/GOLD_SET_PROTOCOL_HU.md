@@ -26,8 +26,21 @@ only (SSOT `policy.supported_languages`), and no artifact blends languages.
    they differ from the German one.)
 3. **Double annotation.** Two independent annotators label every sampled row with the TEV seven-category
    scheme (`Anti-Israel`, `Anti-Judaism`, `Holocaust Denial`, `Classical Antisemitism`,
-   `Structural Antisemitism`, `Conspiracy Theories`, `Not Antisemitic`), plus an optional secondary category.
-   Denial/relativization is `Holocaust Denial` and takes priority.
+   `Latent Antisemitism` (TEV's newer name for `Structural Antisemitism`, 2026-11-19), `Conspiracy Theories`,
+   `Not Antisemitic`), plus an optional secondary category. Rules (updated 2026-12-03 after the client's first
+   review; sources in [`REFERENCE_SOURCES.md`](REFERENCE_SOURCES.md)):
+   - Follow the IHRA working definition of antisemitism **and its 11 contemporary examples**, taking the overall
+     context into account. Criticism of Israel like that of any other country is `Not Antisemitic`.
+   - Label what the **author** says or endorses. Reporting, quoting, documenting, condemning or arguing against
+     antisemitism is `Not Antisemitic`; decide first at whom the hostility is aimed and whether the author
+     endorses or opposes it.
+   - Calling Zionism, or the existence of a State of Israel, racist is `Anti-Israel` (IHRA example 7).
+   - Comparing Israel or Israelis with the Nazis is `Anti-Israel` (example 10); comparing antisemites, Hamas or
+     other haters with the Nazis is condemnation.
+   - Denial, distortion and relativization of the Holocaust, as in the IHRA working definition of Holocaust
+     denial and distortion, is `Holocaust Denial` and takes priority (open question to TEV, 2026-12-03: are
+     trivialising comparisons for unrelated causes Holocaust Denial or not antisemitic in themselves?).
+   - Write in the reason which IHRA example decides the label, when one does. Never label by keywords alone.
 4. **Adjudication.** Disagreements are resolved by a third reader with a recorded decision and reason.
 5. **Acceptance.** Compute inter-annotator kappa and record it. The German reference set the bar at
    kappa 0.827; the Hungarian set must be accepted by the TEV professional owner with the same recorded

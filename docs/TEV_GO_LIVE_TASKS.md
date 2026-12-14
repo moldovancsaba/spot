@@ -1,3 +1,8 @@
+> **Retired pipeline (up to 0.5.x).** This describes the system replaced on 2026-12-01. It is kept as a record.
+> **Do not follow its operating steps on the live Mac:** they start old services that compete with the 24/7
+> checker for memory, or resume the old run. Current documents: [README](../README.md) and
+> [checker runbook](CHECKER_RUNBOOK.md).
+
 # TEV go-live task list — mapping to {spot} delivery
 
 **Source:** `SPOT_TEV_feladatlista.docx` (2026-11-17, client feedback round).

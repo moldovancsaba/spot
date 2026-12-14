@@ -1,0 +1,88 @@
+#!/bin/sh
+# {spot}: restart this Mac once each night at 1:00, the Mac's own local time.
+#
+# launchd (com.spot.nightly-restart) runs this as root at 01:00. A scheduled run restarts only
+#   - between 01:00 and 01:14 (a late start, for example after sleep, restarts nothing),
+#   - once per calendar day (the day is recorded BEFORE restarting), and
+#   - if the Mac has been up for at least 30 minutes,
+# so it can never restart again and again, as the old hourly job could.
+#
+#   --check         say what a scheduled run would do now; restart nothing, record nothing
+#   --restart-now   restart at once, for a supervised test of how {spot} comes back
+#
+# The installed copy is owned by root: an ordinary account cannot change what root runs.
+
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+
+LOG=/Library/Logs/spot-nightly-restart.log
+STAMP=/var/db/spot-nightly-restart.last
+RESTART=/sbin/shutdown
+MIN_UPTIME_S=1800
+NOW=
+BOOTED=
+
+# For tests only: an ordinary user must name a stand-in for the restart command and may set the clock.
+# As root every value above is fixed and nothing is taken from the environment.
+if [ "$(id -u)" != 0 ]; then
+  if [ -z "${SPOT_TEST_RESTART:-}" ]; then
+    echo "run as root, or set SPOT_TEST_RESTART to try it without restarting" >&2
+    exit 1
+  fi
+  RESTART=$SPOT_TEST_RESTART
+  LOG=${SPOT_TEST_LOG:?}
+  STAMP=${SPOT_TEST_STAMP:?}
+  NOW=${SPOT_TEST_NOW:-}
+  BOOTED=${SPOT_TEST_BOOTED:-}
+fi
+
+MODE=scheduled
+case "$#:${1:-}" in
+  0:) ;;
+  1:--check) MODE=check ;;
+  1:--restart-now) MODE=now ;;
+  *) echo "unknown arguments: $*  (nothing was restarted)" >&2; exit 2 ;;
+esac
+
+[ -n "$NOW" ] || NOW=$(date '+%Y-%m-%d %H%M %s')
+set -- $NOW
+today=$1 clock=$2 seconds=$3
+[ -n "$BOOTED" ] || BOOTED=$(sysctl -n kern.boottime | sed -n 's/^{ sec = \([0-9][0-9]*\),.*/\1/p')
+
+say() {
+  echo "$*"
+  [ "$MODE" = check ] || echo "$(date '+%Y-%m-%d %H:%M:%S %Z') $*" >> "$LOG"
+}
+
+stop() {
+  say "no restart: $*"
+  exit 0
+}
+
+if [ "$MODE" != now ]; then
+  [ "$clock" -ge 100 ] && [ "$clock" -le 114 ] || stop "it is $clock, not between 01:00 and 01:14"
+  [ "$(cat "$STAMP" 2>/dev/null)" != "$today" ] || stop "already restarted on $today"
+  # If the start time cannot be read, do not restart: the guard below could not work.
+  case "$BOOTED" in
+    ''|*[!0-9]*) stop "the time this Mac started could not be read" ;;
+  esac
+  up=$((seconds - BOOTED))
+  [ "$up" -ge "$MIN_UPTIME_S" ] || stop "this Mac started $((up / 60)) minutes ago"
+fi
+
+if [ "$MODE" = check ]; then
+  echo "a scheduled run would restart now"
+  exit 0
+fi
+
+if [ "$MODE" = scheduled ]; then
+  # Recorded first: if the day cannot be remembered, a restart could repeat, so there is none.
+  if ! echo "$today" > "$STAMP"; then
+    say "no restart: the day could not be recorded in $STAMP"
+    exit 1
+  fi
+  say "nightly restart"
+else
+  say "test restart, asked for by hand"
+fi
+exec "$RESTART" -r now

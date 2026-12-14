@@ -1,0 +1,60 @@
+{
+  "code": "hu",
+  "name": "Hungarian",
+  "tested": false,
+  "evidence": "Not tested yet. Plan: docs/LANGUAGES_PLAN_2026-12-10.md, steps H4 (sample) and H5 (check against the client's human-expert Hungarian categories).",
+  "core": "p8",
+  "notes": [
+    "languages/hu.language.hu10.txt",
+    "cultures/hu-HU.hu10.txt"
+  ],
+  "notes_label": "hu10",
+  "countries": {
+    "main": "HU",
+    "others": []
+  },
+  "tested_with": null,
+  "trust": null,
+  "released": [],
+  "history": [
+    {
+      "version": "p8-hu2-539b801940d0",
+      "notes": [
+        "languages/hu.language.txt",
+        "cultures/hu-HU.txt"
+      ],
+      "notes_label": "hu2",
+      "core": "p8",
+      "until": "2026-12-11 00:08",
+      "replaced_by": "p8-hu6-2b19840c6a67",
+      "reason": "hu6 passed all six pass marks set in journal 57 (decision logged just before this)",
+      "by": "claude"
+    },
+    {
+      "version": "p8-hu6-2b19840c6a67",
+      "notes": [
+        "languages/hu.language.hu6.txt",
+        "cultures/hu-HU.hu6.txt"
+      ],
+      "notes_label": "hu6",
+      "core": "p8",
+      "until": "2026-12-11 18:57",
+      "replaced_by": "p8-hu8-dee6a224c5a3",
+      "reason": "hu8 passed the promote marks of journal 125 on the held-out test (journal 132): +3.8 points over hu6 on the same 579 posts, false alarms 12.0%, 7.8 s per row",
+      "by": "claude"
+    },
+    {
+      "version": "p8-hu8-dee6a224c5a3",
+      "notes": [
+        "languages/hu.language.hu8.txt",
+        "cultures/hu-HU.hu8.txt"
+      ],
+      "notes_label": "hu8",
+      "core": "p8",
+      "until": "2026-12-13 20:02",
+      "replaced_by": "p8-hu10-fcbc2909cced",
+      "reason": "hu10 passed the marks of journal 139 (journal 150): agreement 79.0% as hu8, unsure 4.2% on group 9 (hu8 32%), no copied instructions; model context 12288 at the same time (owner)",
+      "by": "claude"
+    }
+  ]
+}

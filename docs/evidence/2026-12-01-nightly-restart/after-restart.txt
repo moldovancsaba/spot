@@ -1,0 +1,31 @@
+First restart observed with the new checker, 2026-12-01 (CET)
+
+== what started it (macOS system and installer logs)
+  17:52:35  Software Update notification handled; the Software Update settings screen loaded
+  17:52:44  loginwindow: logoutType 2 (Restart), subLogoutType 1 (SoftwareUpd)
+  17:53:03  install.log: SUHelper: Rebooting (success = 1, night install = 0); suhelperd called reboot3
+  17:53:31  install.log: Previous System Version 27.2 (26B123), Current System Version 27.2 (26B123)
+  The restart job did not do it: no /Library/Logs/spot-nightly-restart.log, launchd runs = 0.
+  macOS 27.2.1 is still listed as available; it was not installed.
+
+== checker/ops/check_after_restart.py, first run at 17:54
+this Mac started          2026-12-01 17:53:23  (1 minutes ago)
+nightly restart loaded    yes
+  restart log             (no restart log yet)
+first row judged          2026-12-01 17:54:08  (0.8 minutes after the start)
+rows saved since then     1
+worker                    spot-checker, pid 733
+model server started by   the Ollama app
+worker state              processing 326/500 failed 0, 7 s old
+paused                    no
+health check              9 of 9 ok
+
+== saved work against runs/checker/logs/before-restart-20261201.json (saved 17:50:33)
+database quick_check: ok
+saved results: 3178 before; all 3178 present; 3208 when compared
+last row saved before the restart 17:52:43; first after 17:54:08; no row saved for 85 s
+current group: 336 results = 336 finished rows; row numbers without a gap; no repeated row
+failed rows in the group: 0; not assessed: 0
+reports 13 before and after; waiting groups 120 before and after; the 5 finished reports still there
+checker log: model server connection broke at 17:52:51 while macOS was closing apps, and was reset once at
+17:53:41 just after the start; both waited and went on; no program error output

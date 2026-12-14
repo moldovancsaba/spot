@@ -1,85 +1,49 @@
-# {spot} Design Baseline
+# {spot} Design
 
-Current workspace implementation: `0.5.2`
-Pipeline version: `mvp-0.5.2`
-SSOT version: `0.4`
+Current design, since 2026-12-01. The old pipeline's design is in
+[`docs/retired-0.5.2/DESIGN.md`](docs/retired-0.5.2/DESIGN.md).
 
-## Product Intent
+## Product intent
 
-{spot} is a governed Excel-classification system for antisemitism-related social media text.
-The design target is high-confidence classification with deterministic behavior, auditability, and explicit fallback handling.
+Check another system's antisemitism flags and explain each decision, so that others can judge whether that
+system works and what to watch. {spot} is not the final gate. It is fully humanless: it never takes direct
+human feedback; returned analysis will be used to retrain it from time to time.
 
-## Pipeline Design
+## Decisions and their reasons
 
-1. Load and validate SSOT.
-2. Validate `.xlsx` schema and reject malformed workbooks early.
-3. Read rows from the first sheet using required columns only.
-4. Normalize text deterministically (whitespace only; no model call).
-5. Classify through the `classifier` lane.
-6. Verify independently through the second classifier lane.
-7. Enforce one valid canonical category.
-8. Apply review-mode policy and flags.
-9. Write enriched output workbook.
-10. Persist policy, progress, logs, and integrity artifacts.
+| Decision | Why |
+|---|---|
+| One model, one call per post | the old three-lane pipeline made about 6 calls per row, was slower than 20 s and did worse on the reference (evidence §2) |
+| The model never sees the incoming flag, keywords or link | so agreement means something; a test checks the flag is not in the prompt |
+| Code, not the model, compares and sets the verdict | traceable and testable |
+| A quote must come from the post | an unbacked quote turns the row into "unsure"; only exact text, joined passages, slight spelling (replaced by the post's words) and a copied LinkedIn label are accepted; negations and numbers never change |
+| The model's long reason is kept as its thinking; a second call shortens it for delivery | asking for a short reason made it judge worse |
+| `top_k=1` and a cache reset before each post | repeatability; variation is reduced, not removed |
+| Append-only results and rounds | multi-round work with a full evidence trail |
+| Automatic checks hold bad batches; the same limits stop a round early | there is no human gate inside |
+| Pause after two bad batches or five program errors | errors must not stack up |
+| A pause is a file | the old pause was lost at reboot |
+| Only the tested model, prompt and settings are delivered | an update cannot ship on an old test |
+| Test support shown on each row | tells others where to look first; the weaker of "kind of decision" and "category" decides; never presented as accuracy |
+| Rows without their category are checked too, after the others | SPOT's own category may show what their system has no label for; they are never counted in agreement or dispute rates, and the mix check compares only like with like |
+| Large sheets in batches of 500, shown as one job | results arrive about every hour; a pause or a new sheet waits at most one batch; the app still shows the whole sheet |
+| The worker is separate from the app | closing or quitting the app can never stop or freeze processing |
+| No human decision controls in the app | humanless; the automatic checks replace sign-off |
 
-## Lane Design
+## What was removed from the app, and why
 
-- `classifier`: final category authority
-- `classifier` (second pass): independent verification of the primary result
-- `drafter`: configured lane, **not invoked**; text preparation is deterministic whitespace normalization
-- `judge`: disagreement scoring and quality check only
+The original app's pages, layout, cards, trend lines, Live Run bar, menu and appearance setting are kept.
+Removed because they belong to the retired pipeline or to human review: saving a human case decision,
+sign-off, reviewer identity and access code, human and AI threat PDFs, run start with a review mode,
+choosing the watch folders (they are fixed under the box folder), and deleting runs. The old source is in git
+at `13d6b2e`.
 
-There is no writer lane in {spot}.
+## Open design questions
 
-## Runtime Design
+Learning from returned analysis (format unknown); more languages (each needs its own test); reply context;
+whether a second, different model would help (not tested); the cause of swapping.
 
-Primary runtime route is SSOT-driven:
-- classifier primary: `ollama://gemma2:9b`
-- independent verifier / classifier fallback: `ollama://qwen2.5:7b`
-- judge: `ollama://llama3.1:8b` (fallback `gemma2:2b`)
-- drafter: configured but not invoked; text preparation is deterministic whitespace normalization
+## Security
 
-Runtime overrides remain environment-driven, but the default source of truth is `ssot/ssot.json`.
-
-## Evaluation Design
-
-Evaluation is deterministic single-vs-ensemble comparison.
-Default benchmark set:
-- single: `mlx://mlx-community/Apertus-8B-Instruct-2509-4bit`
-- ensemble: `ollama://qwen2.5:7b`, `ollama://gemma2:9b`, `ollama://llama3.1:8b`
-
-Model specs now support explicit backend-qualified syntax: `backend://model`.
-Legacy Ollama tags such as `qwen2.5:7b` still resolve to Ollama for backward compatibility.
-This removes ambiguity when MLX and Ollama coexist in the same evaluation run.
-
-## Output Design
-
-Output remains `.xlsx` and preserves the input sheet structure where possible.
-{spot} appends metadata columns for:
-- assigned category
-- confidence
-- explanation
-- flags
-- resolved model version
-- prompt / taxonomy / SSOT / pipeline versioning
-- review metadata
-- row hash
-
-## Security Design
-
-- Local-first inference
-- Ollama loopback-only by default
-- remote Ollama blocked unless explicitly overridden
-- no cloud dependency required for normal runtime
-- no training loop on client data
-
-## Non-goals
-
-- OCR
-- document scanning
-- media analysis
-- URL analysis
-- automatic language detection
-- multi-label outputs
-- taxonomy CRUD
-- schema CRUD
+Local inference only; the model address must be loopback. Client text stays in git-ignored folders; logs hold
+no post text. No result file is sent anywhere by {spot}.

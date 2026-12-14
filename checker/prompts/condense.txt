@@ -1,0 +1,6 @@
+An earlier check of the post below decided its category: "{category}". Write the explanation for the record from its working notes.
+Use at most two short sentences in English, at most 35 words in total: first what the author expresses, then the single deciding reason for the category. Do not list the other tests or categories you ruled out. Do not question or change the category. Add nothing that the post does not show.
+
+WORKING NOTES (JSON string): {notes}
+
+POST (JSON string): {post}

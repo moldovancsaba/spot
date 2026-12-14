@@ -1,0 +1,5 @@
+2026-11-30 23:49:09,356 ERROR HELD /Users/Shared/Projects/spot/runs/checker-validation/box-final/held/de/heldout_197__spot_de-20261130-94bf9605c0_r1.xlsx because these checks failed: ['model_and_prompt_are_the_tested_ones']
+heartbeat: {"pid": 7551, "updated_at": 1796078949, "state": "stopped"}
+1 batches
+- de-20261130-94bf9605c0  heldout_197.xlsx  rows 197  warnings []
+    round 1 [all] complete: done 197, failed 0, pending 0  checks FAILED -> /Users/Shared/Projects/spot/runs/checker-validation/box-final/held/de/heldout_197__spot_de-20261130-94bf9605c0_r1.xlsx

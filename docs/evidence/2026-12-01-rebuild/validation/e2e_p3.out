@@ -1,0 +1,4 @@
+heartbeat: {"pid": 5738, "updated_at": 1796074984, "state": "processing", "round": "de-20261130-94bf9605c0-r1", "done": 20, "failed": 0, "total": 197}
+1 batches
+- de-20261130-94bf9605c0  heldout_197.xlsx  rows 197  warnings []
+    round 1 [all] paused: done 20, failed 0, pending 177

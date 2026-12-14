@@ -1,0 +1,8 @@
+
+Return JSON with these keys in this order:
+"quote": the exact words, copied character for character from the post, that matter most for your decision
+"reason": one or two sentences in English saying what the author expresses and why that does or does not fit the category; when an IHRA example or one of the three Ds decides it, name it, for example "IHRA example 7" or "demonization"
+"category": one of the seven categories
+"unsure": true if you have real doubt, or the post cannot be judged without the post it replies to, a link or an image
+
+POST (JSON string): 

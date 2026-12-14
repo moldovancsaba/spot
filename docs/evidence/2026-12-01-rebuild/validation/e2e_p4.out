@@ -1,0 +1,5 @@
+2026-11-30 23:03:48,241 ERROR HELD /Users/Shared/Projects/spot/runs/checker-validation/box-p4/held/de/p4_check__spot_de-20261130-79ab854917_r1.xlsx because these checks failed: ['model_and_prompt_are_the_tested_ones']
+heartbeat: {"pid": 6588, "updated_at": 1796076228, "state": "processing", "round": "de-20261130-79ab854917-r1", "done": 68, "failed": 0, "total": 68}
+1 batches
+- de-20261130-79ab854917  p4_check.xlsx  rows 68  warnings []
+    round 1 [all] complete: done 68, failed 0, pending 0  checks FAILED -> /Users/Shared/Projects/spot/runs/checker-validation/box-p4/held/de/p4_check__spot_de-20261130-79ab854917_r1.xlsx

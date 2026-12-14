@@ -1,0 +1,11 @@
+2026-12-01 09:37:44,026 ERROR round de-20261201-340bce9900-r1 stopped early: quotes not found in the post: 3 of 30 (10%, limit 8%)
+heartbeat: {"pid": 13105, "updated_at": 1796114264, "state": "stopped"}
+3 batches
+- de-20261130-2f6fc326c5  pilot_1000_flagged_seed20261130.xlsx  rows 1000  warnings []
+    round 1 [all] blocked: done 43, failed 0, pending 957
+- de-20261130-9a8b8d3033  pilot_100_flagged_seed20261201.xlsx  rows 100  warnings []
+    round 1 [all] complete: done 100, failed 0, pending 0  checks FAILED -> /Users/Shared/Projects/spot_box/check/held/de/pilot_100_flagged_seed20261201__spot_de-20261130-9a8b8d3033_r1.xlsx
+    round 2 [all] complete: done 100, failed 0, pending 0  checks FAILED -> /Users/Shared/Projects/spot_box/check/held/de/pilot_100_flagged_seed20261201__spot_de-20261130-9a8b8d3033_r2.xlsx
+    round 3 [all] complete: done 100, failed 0, pending 0  checks passed -> /Users/Shared/Projects/spot_box/check/out/de/pilot_100_flagged_seed20261201__spot_de-20261130-9a8b8d3033_r3.xlsx
+- de-20261201-340bce9900  de_flagged_batch001_pos0001-0500.xlsx  rows 500  warnings []
+    round 1 [all] stopped_early: done 30, failed 0, pending 470

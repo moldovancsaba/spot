@@ -1,3 +1,6 @@
+> **Note, 2026-12-01.** This record rejected `qwen3.8:27b` (unusable output, very slow). That did not reproduce in the
+> new test, and the current system uses that model. See [evidence](EVIDENCE_2026-12-01.md) §2.
+
 # Model selection decision record — 2026-11-11
 
 **Status:** DECIDED — model exploration closed for the current hardware and label set.

@@ -1,0 +1,11 @@
+{
+  "round_id": "de-20261201-340bce9900-r1",
+  "source_name": "de_flagged_batch001_pos0001-0500.xlsx",
+  "stopped_early": true,
+  "problems": "quotes not found in the post: 3 of 30 (10%, limit 8%)",
+  "done": {
+    "pending": 470,
+    "done": 30,
+    "failed": 0
+  }
+}

@@ -4,24 +4,24 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>spot</string>
 	<key>CFBundleExecutable</key>
+	<string>spot</string>
+	<key>CFBundleIconFile</key>
 	<string>spot</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.spot.desktop</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleIconFile</key>
-	<string>spot</string>
 	<key>CFBundleName</key>
-	<string>spot</string>
-	<key>CFBundleDisplayName</key>
 	<string>spot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.5.2</string>
+	<string>0.6.10</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>14</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSHighResolutionCapable</key>

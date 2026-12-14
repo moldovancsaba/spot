@@ -23,8 +23,6 @@ verify_bundle() {
   require_bundle_file "$bundle" "Contents/Info.plist"
   require_bundle_file "$bundle" "Contents/MacOS/spot"
   require_bundle_file "$bundle" "Contents/Resources/spot.icns"
-  require_bundle_file "$bundle" "Contents/Resources/spot-core"
-  require_bundle_file "$bundle" "Contents/Resources/spot-core/bin/launch-bundled-appliance.sh"
 
   local icon_name
   icon_name="$(/usr/bin/defaults read "$bundle/Contents/Info" CFBundleIconFile 2>/dev/null || true)"
@@ -55,13 +53,19 @@ rm -rf "$STAGED_BUNDLE"
 /usr/bin/rsync -a --delete "$SOURCE_BUNDLE/" "$STAGED_BUNDLE/"
 verify_bundle "$STAGED_BUNDLE"
 
+# Only the app window is closed. The 24/7 worker is a separate launch agent and keeps running.
 /usr/bin/pkill -x "spot" >/dev/null 2>&1 || true
-/usr/bin/pkill -f "launch-bundled-appliance.sh|uvicorn backend.main:app" >/dev/null 2>&1 || true
-/usr/bin/osascript -e 'tell application "spot" to quit' >/dev/null 2>&1 || true
 /bin/sleep 1
 
 if [[ -d "$TARGET_BUNDLE" ]]; then
-  /bin/rm -rf "$TARGET_BUNDLE"
+  # Keep the app being replaced. Its name must not end in .app: macOS must not be able to open an old copy
+  # by mistake (the same bundle id, and version 0.5.2 resumes the old unfinished run when opened).
+  OLD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$TARGET_BUNDLE/Contents/Info.plist")"
+  KEEP="$(cd "$PROJECT_DIR/../.." && pwd)/runs/_archive/spot-app-$OLD_VERSION-$(date +%Y%m%d-%H%M%S).app-disabled"
+  mkdir -p "$(dirname "$KEEP")"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$TARGET_BUNDLE" >/dev/null 2>&1 || true
+  /bin/mv "$TARGET_BUNDLE" "$KEEP"
+  echo "previous app kept at $KEEP" >&2
 fi
 
 /usr/bin/rsync -a --delete "$STAGED_BUNDLE/" "$TARGET_BUNDLE/"

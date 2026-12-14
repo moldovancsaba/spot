@@ -143,3 +143,30 @@ Automated, scripted addition (not manual movement of existing cards):
 
 Review of existing cards performed in this pass: none moved. This section is the audit record of the
 addition; the per-card register above is unchanged.
+
+## 2026-12-14 — Owner-authorized board update (Elephant-Goldfish UI roadmap)
+
+The standing rule above ("board is read-only, never add cards") is superseded for this one action by the
+owner's direct instruction of 2026-12-14: "turn the ui roadmap into deliverable gh repository projectboard issues".
+
+Automated, scripted addition (no pre-existing card was moved, reordered, edited, or closed):
+
+- 11 new issues created in `moldovancsaba/spot`:
+  - Epic: `#112` (`epic`) — `[UI] Elephant-Goldfish roadmap: sovereign {spot} core and native macOS app (v0.6.2-v0.6.10)` → `Review (ALMOST)`
+  - Deliverable milestones (linked as native sub-issues of `#112`, all `feature` → `Review (ALMOST)`):
+    - `#113` — Phase 0 (`v0.6.2`)
+    - `#114` — Phase 1 (`v0.6.4`)
+    - `#115` — Phase 2 (`v0.6.5`)
+    - `#116` — Phase 3 (`v0.6.8`)
+    - `#117` — Phase 4 (`v0.6.7`)
+    - `#118` — Phase 5.1–5.2 (`v0.6.3`)
+    - `#119` — Phase 5.3–5.6 (`v0.6.6`)
+    - `#120` — Phase 5.7–5.8 (`v0.6.9`)
+    - `#121` — Phase 6 (`v0.6.10`)
+  - Release & owner-decisions cutover (linked as native sub-issue of `#112`, `release` → `Todo (NEXT)`):
+    - `#122` — `[UI] Release v0.6.10: Owner decisions, German 12,288 alignment, and git cutover`
+- All 11 added to board #5 (`{spot} - From IDEA to LIVE`, `https://github.com/users/moldovancsaba/projects/5`).
+- Source of truth for the plan: `docs/UI_REVIEW_ELEPHANT_GOLDFISH_2026-12-11.md` (installed live as `/Applications/spot.app` `v0.6.10 (build 14)`, `384/384` tests passing via `script/verify-contracts.sh`).
+- Same-day owner-authorized release cutover: after locking in §5 owner decisions (owner-only promote, assistant sets practice-only once expert sets arrive, `checker release --language`, German kept paused until Hungarian `hu10` completes) and committing/tagging `v0.6.10`, `#112`–`#122` are closed as completed and moved to `Done` on Project #5.
+
+Review of existing cards performed in this pass: none moved. This section is the audit record of the addition and `v0.6.10` closure; the per-card register above is unchanged.

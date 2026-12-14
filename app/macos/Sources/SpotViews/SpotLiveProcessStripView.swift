@@ -11,82 +11,69 @@ struct SpotLiveProcessStripView: View {
                     .tracking(1.2)
                     .foregroundStyle(.teal)
                 Spacer()
-                if !service.selectedRunID.isEmpty {
-                    Text(service.selectedRunID)
+                if let job = service.activeJob {
+                    Text(job.name + (service.currentBatch.map { " · \($0.name)" } ?? ""))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .textSelection(.enabled)
                 }
             }
 
-            if service.hasVisibleActiveRun {
+            if let job = service.activeJob {
                 LazyVGrid(columns: compactColumns, spacing: 10) {
                     compactMetric(
                         title: "State",
-                        value: service.activeRunSummary.runState,
-                        detail: service.activeRunSummary.runLanguage == "-" ? service.activeRunSummary.reviewMode : "\(service.activeRunSummary.runLanguage) · \(service.activeRunSummary.reviewMode)",
-                        tint: stateTint(service.activeRunSummary.runState)
+                        value: service.stateLabel,
+                        detail: "\(job.language) · 24/7 service",
+                        tint: SpotFormat.stateTint(service.stateLabel)
                     )
                     compactMetric(
                         title: "Processed",
-                        value: formattedInt(service.activeRunProcessedRows),
-                        detail: "of \(formattedInt(service.activeRunTotalRows))",
+                        value: SpotFormat.int(job.processed),
+                        detail: "of \(SpotFormat.int(job.totalRows))",
                         tint: .primary
                     )
                     compactMetric(
                         title: "Progress",
-                        value: formattedPercent(service.activeRunProgressPercentage),
-                        detail: "row completion",
+                        value: SpotFormat.percent(job.progressPercent),
+                        detail: SpotFormat.eta(job.etaSeconds),
                         tint: .primary
                     )
                     compactMetric(
                         title: "Avg sec/row",
-                        value: formattedDecimal(service.activeRunProcessingStats?.avgSecondsPerRow),
-                        detail: deltaText(
-                            current: service.activeRunProcessingStats?.avgSecondsPerRow,
-                            baseline: service.historicalBaseline.avgSecondsPerRow,
-                            percentage: false
-                        ),
-                        tint: deviationTint(
-                            current: service.activeRunProcessingStats?.avgSecondsPerRow,
-                            baseline: service.historicalBaseline.avgSecondsPerRow
-                        )
+                        value: SpotFormat.seconds(job.secondsPerRow),
+                        detail: SpotFormat.delta(current: job.history.secondsPerRow.last, baseline: job.secondsPerRow,
+                                                 against: "latest 10 min"),
+                        tint: SpotFormat.deviationTint(current: job.history.secondsPerRow.last, baseline: job.secondsPerRow)
                     )
                     compactMetric(
-                        title: "Review rate",
-                        value: formattedRatioPercent(service.activeReviewRequiredRate),
-                        detail: deltaText(
-                            current: service.activeReviewRequiredRate,
-                            baseline: service.historicalBaseline.reviewRequiredRate,
-                            percentage: true
-                        ),
-                        tint: deviationTint(
-                            current: service.activeReviewRequiredRate,
-                            baseline: service.historicalBaseline.reviewRequiredRate
-                        )
+                        title: "Dispute rate",
+                        value: SpotFormat.share(job.counts.verdict("dispute"), of: job.counts.compared),
+                        detail: latestShare(job.history.disputeShare),
+                        tint: .primary
                     )
                     compactMetric(
-                        title: "Threat rate",
-                        value: formattedRatioPercent(service.activeThreatRateRatio),
-                        detail: deltaText(
-                            current: service.activeThreatRateRatio,
-                            baseline: service.historicalBaseline.threatRate,
-                            percentage: true
-                        ),
-                        tint: deviationTint(
-                            current: service.activeThreatRateRatio,
-                            baseline: service.historicalBaseline.threatRate
-                        )
+                        title: "Antisemitic rate",
+                        value: SpotFormat.share(job.counts.antisemitic, of: job.counts.judged),
+                        detail: latestShare(job.history.antisemiticShare),
+                        tint: .primary
                     )
                 }
             } else {
-                Text("No active run selected. The strip will populate when {spot} has a live or selected run.")
+                Text("No job yet. The strip will fill when {spot} receives a sheet.")
                     .foregroundStyle(.secondary)
             }
         }
         .padding(18)
         .background(Color(NSColor.windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func latestShare(_ series: [Double]) -> String {
+        guard let last = series.last else { return "History building" }
+        return "latest 10 min: \(SpotFormat.percent(last * 100, digits: 1))"
     }
 
     private var compactColumns: [GridItem] {
@@ -117,58 +104,5 @@ struct SpotLiveProcessStripView: View {
         .padding(12)
         .background(Color(NSColor.controlBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 18))
-    }
-
-    private func deviationTint(current: Double?, baseline: Double?) -> Color {
-        guard let current, let baseline, baseline > 0 else { return .primary }
-        let ratio = (current - baseline) / baseline
-        if ratio > 0.05 { return .orange }
-        if ratio < -0.05 { return .teal }
-        return .primary
-    }
-
-    private func deltaText(current: Double?, baseline: Double?, percentage: Bool) -> String {
-        guard let current, let baseline, baseline > 0 else { return "all-time avg unavailable" }
-        let delta = ((current - baseline) / baseline) * 100
-        let sign = delta > 0 ? "+" : ""
-        if percentage {
-            return "\(sign)\(String(format: "%.1f", delta))% vs all-time avg"
-        }
-        return "\(sign)\(String(format: "%.1f", delta))% vs all-time avg"
-    }
-
-    private func stateTint(_ state: String) -> Color {
-        switch state.uppercased() {
-        case "PROCESSING", "STARTING", "WRITING":
-            return .teal
-        case "PAUSED":
-            return .yellow
-        case "FAILED", "CANCELLED":
-            return .orange
-        case "COMPLETED":
-            return .green
-        default:
-            return .primary
-        }
-    }
-
-    private func formattedInt(_ value: Int?) -> String {
-        guard let value else { return "-" }
-        return "\(value)"
-    }
-
-    private func formattedPercent(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return String(format: "%.2f%%", value)
-    }
-
-    private func formattedRatioPercent(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return String(format: "%.2f%%", value * 100)
-    }
-
-    private func formattedDecimal(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return String(format: "%.2f s", value)
     }
 }

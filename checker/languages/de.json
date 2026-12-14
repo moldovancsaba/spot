@@ -1,0 +1,114 @@
+{
+  "code": "de",
+  "name": "German",
+  "tested": true,
+  "evidence": "runs/checker-validation/FINAL_CHECK_RESULTS.md: 197 held-out posts, seven of eight pre-set marks passed. Exact category was 70.6% against a mark of 71.0% (one post short). The owner released this version on 2026-12-01 despite that miss. Measured against an AI-labelled reference set, not human truth.",
+  "prompt_notes": "",
+  "tested_with": {
+    "model": "qwen3.8:27b",
+    "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+    "prompt_version": "p4-788a9ce0de66",
+    "options": {
+      "temperature": 0.0,
+      "top_k": 1,
+      "num_ctx": 8192,
+      "think": false
+    }
+  },
+  "trust": {
+    "basis": "From the released version's test on 197 German posts, compared with an AI-labelled reference answer set (not human truth). The test posts lean to hard cases and were used to compare versions. Use these to decide what to check first; they are not the accuracy of this file.",
+    "source": "runs/checker-validation/e2e-final, counted 2026-12-01",
+    "decisions": {
+      "confirm": [
+        50,
+        62
+      ],
+      "their_flag_antisemitic_we_say_clean": [
+        46,
+        53
+      ],
+      "both_antisemitic_different_category": [
+        41,
+        73
+      ],
+      "their_flag_clean_we_say_antisemitic": [
+        0,
+        4
+      ]
+    },
+    "categories": {
+      "Not Antisemitic": [
+        75,
+        84
+      ],
+      "Anti-Israel": [
+        28,
+        41
+      ],
+      "Conspiracy Theories": [
+        28,
+        39
+      ],
+      "Classical Antisemitism": [
+        4,
+        18
+      ],
+      "Holocaust Denial": [
+        1,
+        9
+      ],
+      "Latent Antisemitism": [
+        0,
+        3
+      ],
+      "Anti-Judaism": [
+        3,
+        3
+      ]
+    }
+  },
+  "released": [
+    {
+      "model": "qwen3.8:27b",
+      "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+      "prompt_version": "p7-e1b05efc8b6f",
+      "options": {
+        "temperature": 0.0,
+        "top_k": 1,
+        "num_ctx": 8192,
+        "think": false
+      },
+      "on": "2026-12-03",
+      "by": "the owner",
+      "basis": "Released by the owner on 2026-12-03 ('make sure that spot updated') after the client's two reviews of the first 500 rows. Checked on the 56 rows behind the client's examples and controls (runs/dev/p7-check-20261203) and on the next 500 rows against p4 (runs/dev/next500-p7-20261203). Not run on the 197-post test set, so its rows show no test figures."
+    },
+    {
+      "model": "qwen3.8:27b",
+      "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+      "prompt_version": "p8-9d82fdda60fd",
+      "options": {
+        "temperature": 0.0,
+        "top_k": 1,
+        "num_ctx": 8192,
+        "think": false
+      },
+      "on": "2026-12-10",
+      "by": "the owner",
+      "basis": "Released by the owner on 2026-12-10 after the client's third review (plan docs/IMPROVEMENT_PLAN_2026-12-10_client-feedback-3.md, decisions D1-D3). Checked on 120 posts (runs/dev/p8-check-20261210): both client examples right, items 108, 761 and 1078 unchanged, 22 of 40 sampled misses now antisemitic (pass mark 25), 19 of 20 agreed Anti-Israel kept, 1 of 30 clean Israel-related posts flagged, no factual report flagged, 8.4 s per row. Released with two pass marks missed, by the owner's decision. Not run on the 197-post test set, so its rows show no test figures."
+    },
+    {
+      "model": "qwen3.8:27b",
+      "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+      "prompt_version": "p8-9d82fdda60fd",
+      "options": {
+        "temperature": 0.0,
+        "top_k": 1,
+        "num_ctx": 12288,
+        "think": false
+      },
+      "on": "2026-12-14",
+      "by": "the owner",
+      "basis": "Released by the owner on 2026-12-14 to align German p8-9d82fdda60fd with the live 12,288 context window (checker/config.py switched from 8,192 to 12,288 on 2026-12-13, journals 146 and 150). Same model, digest, prompt instructions, temperature and top_k as the 2026-12-10 p8 release; context test (journal 146) showed word-for-word identical answers on normal posts and valid answers on long posts that previously exceeded 8,192."
+    }
+  ]
+}
