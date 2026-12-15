@@ -101,5 +101,13 @@
       "reason": "hu10 passed the marks of journal 139 (journal 150): agreement 79.0% as hu8, unsure 4.2% on group 9 (hu8 32%), no copied instructions; model context 12288 at the same time (owner)",
       "by": "claude"
     }
-  ]
+  ],
+  "candidate": {
+    "core": "p8",
+    "notes": [
+      "languages/hu.language.hu11.txt",
+      "cultures/hu-HU.hu11.txt"
+    ],
+    "notes_label": "hu11"
+  }
 }
