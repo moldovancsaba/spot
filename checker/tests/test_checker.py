@@ -3183,3 +3183,21 @@ class LessonsAndJournalTests(Base):
         rid = self.engine.plan_round(batch)
         self.engine.run_round(rid)
         self.assertEqual(checks.running_problems(self.store, rid), [])
+
+    def test_ground_quote_folds_arabic_orthography_and_hashtag_underscores_preserving_verbatim_text(self):
+        from checker import verdict
+        # Arabic alef-hamza (أ vs ا) and taa marbuta (ة vs ه) match and return the post's exact verbatim text
+        ar_post = "نعزي المداخلة في اخوانهم احفاد القردة والخنازير اليوم"
+        ok, delivered, note = verdict.ground_quote("أحفاد القرده والخنازير", ar_post)
+        self.assertTrue(ok)
+        self.assertEqual(delivered, "احفاد القردة والخنازير")
+        self.assertEqual(note, verdict.ALIGNED_NOTE)
+        # Hashtag underscores match space-separated words in the model quote
+        hash_post = "شرح النظام وكيف #تخدمهم_الماسونية_تلقائيا في العالم"
+        ok2, delivered2, note2 = verdict.ground_quote("شرح النظام وكيف #تخدمهم_الماسونية تلقائيا", hash_post)
+        self.assertTrue(ok2)
+        self.assertIn("تخدمهم_الماسونية_تلقائيا", delivered2)
+        self.assertEqual(note2, verdict.ALIGNED_NOTE)
+        # Fabricated Arabic phrase must still be rejected
+        ok3, _, _ = verdict.ground_quote("اللعنة على اليهود", ar_post)
+        self.assertFalse(ok3)

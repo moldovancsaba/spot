@@ -16,6 +16,16 @@ WE_ANTISEMITIC = "their_flag_clean_we_say_antisemitic"
 OTHER_CATEGORY = "both_antisemitic_different_category"
 
 _QUOTE_MARKS = "\"'„“”«»‘’‚ "
+_AR_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+_AR_FOLD = str.maketrans({
+    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",
+    "ة": "ه", "ى": "ي", "ؤ": "و", "ئ": "ي",
+})
+
+
+def _fold_word(word: str) -> str:
+    """Fold case plus standard Arabic orthographic variants (alef hamza, taa marbuta, diacritics, tatweel)."""
+    return _AR_DIACRITICS.sub("", word.lower()).translate(_AR_FOLD)
 
 
 def _normalise(text: str) -> str:
@@ -32,10 +42,15 @@ JOINED_NOTE = "QUOTE_JOINS_SEPARATE_PASSAGES"
 ALIGNED_NOTE = "QUOTE_REPLACED_BY_EXACT_TEXT_OF_POST"
 
 _ELLIPSIS = re.compile(r"\s*[\[(]?\s*(?:\.{3,}|…)\s*[\])]?\s*")
-_WORD = re.compile(r"\w+")
+_WORD = re.compile(r"[^\W_]+")
 # A change to any of these can turn a statement into its opposite, so it is never treated as spelling.
-_NEGATIONS = {"nicht", "nichts", "kein", "keine", "keinen", "keinem", "keiner", "keines", "nie", "niemals",
-              "ohne", "weder", "not", "no", "never", "nem", "ne", "sem", "soha"}
+_NEGATIONS = {
+    "nicht", "nichts", "kein", "keine", "keinen", "keinem", "keiner", "keines", "nie", "niemals",
+    "ohne", "weder", "not", "no", "never", "nem", "ne", "sem", "soha",
+    "لا", "لم", "لن", "ليس", "ليست", "ما", "مش", "مو",
+    "pas", "jamais", "aucun", "ni", "sin", "nunca", "nada",
+    "нет", "ни", "никогда", "nu", "nici", "niciodata",
+}
 
 
 def _ground_joined(quote: str, post: str) -> tuple[bool, str, str | None]:
@@ -67,8 +82,8 @@ def _ground_joined(quote: str, post: str) -> tuple[bool, str, str | None]:
             rebuilt.append(part)
             position = found + len(part)
             continue
-        if wc >= 4:
-            aligned = _aligned_passage(part, post)
+        if wc >= 2:
+            aligned = _aligned_passage(part, post, exact_only=(wc < 4))
             if aligned is not None:
                 norm_aligned = _normalise(aligned)
                 found2 = haystack.find(norm_aligned, position)
@@ -99,29 +114,33 @@ def _spelling_variant(quoted: str, written: str) -> bool:
     return difflib.SequenceMatcher(a=quoted, b=written, autojunk=False).ratio() >= 0.8
 
 
-def _aligned_passage(quote: str, post: str) -> str | None:
-    """The post's own passage when the quote differs from it only in punctuation or slight spelling.
+def _aligned_passage(quote: str, post: str, *, exact_only: bool = False) -> str | None:
+    """The post's own passage when the quote differs from it only in punctuation, Arabic orthography, or slight spelling.
 
-    Same number of words, in the same order; at most one word in ten (at least one, never more than
-    three) may differ, and only as a spelling variant. Returns the exact text from the post, which then replaces the model's quote.
+    Same number of words, in the same order; exact folded matches (e.g. Arabic alef/taa-marbuta/diacritics or
+    hashtag underscores) work from 2 words up, while spelling variants require >= 4 words and at most one word
+    in ten (at least one, never more than three). Returns the exact text from the post, which then replaces the model's quote.
     """
-    wanted = [w.lower() for w in _WORD.findall(unicodedata.normalize("NFC", quote))]
+    wanted = [_fold_word(w) for w in _WORD.findall(unicodedata.normalize("NFC", quote))]
+    wanted = [w for w in wanted if w]
     original = unicodedata.normalize("NFC", post)
-    have = list(_WORD.finditer(original))
-    if len(wanted) < 4 or len(wanted) > len(have):
+    have = [(m, _fold_word(m.group())) for m in _WORD.finditer(original)]
+    have = [(m, fw) for m, fw in have if fw]
+    min_words = 2 if exact_only else 2
+    if len(wanted) < min_words or len(wanted) > len(have):
         return None
-    allowed = min(3, max(1, len(wanted) // 10))
+    allowed = 0 if (exact_only or len(wanted) < 4) else min(3, max(1, len(wanted) // 10))
     for start in range(len(have) - len(wanted) + 1):
         differences = 0
         for offset, word in enumerate(wanted):
-            written = have[start + offset].group().lower()
+            written = have[start + offset][1]
             if word == written:
                 continue
             differences += 1
             if differences > allowed or not _spelling_variant(word, written):
                 break
         else:
-            return original[have[start].start():have[start + len(wanted) - 1].end()]
+            return original[have[start][0].start():have[start + len(wanted) - 1][0].end()]
     return None
 
 

@@ -22,5 +22,13 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": []
+  "history": [],
+  "candidate": {
+    "core": "p8",
+    "notes": [
+      "languages/ar.language.ar2.txt",
+      "cultures/ar-MENA.ar2.txt"
+    ],
+    "notes_label": "ar2"
+  }
 }
