@@ -87,10 +87,15 @@ def evaluate(store: Store, round_id: str, gates: dict | None = None) -> dict:
     enough = n >= gates["min_rows_for_share_checks"]
     few = f"only {n} assessed rows"
 
-    not_found = sum(not r["quote_found"] for r in assessed)
+    # Count quote_found per distinct post so repeated copies of one post do not multiply a single quote mismatch.
+    by_post_quote = {same_post(texts[r["row_no"]]): bool(r["quote_found"]) for r in assessed}
+    distinct_n = len(by_post_quote)
+    not_found = sum(not ok for ok in by_post_quote.values())
     results.append(_check("quotes_come_from_the_post",
-                          (not_found / n <= gates["max_quote_not_found_share"]) if enough else None,
-                          f"{not_found} of {n} quotes not found in the post" if enough else few))
+                          (not_found / distinct_n <= gates["max_quote_not_found_share"])
+                          if distinct_n >= gates["min_rows_for_share_checks"] else None,
+                          f"{not_found} of {distinct_n} distinct posts had quotes not found"
+                          if distinct_n >= gates["min_rows_for_share_checks"] else few))
 
     long_reasons = sum(len(r["reason"] or "") > gates["max_reason_chars"] for r in assessed)
     results.append(_check("reasons_are_concise",
@@ -188,7 +193,8 @@ def running_problems(store: Store, round_id: str, gates: dict | None = None) -> 
 
     assessed = [r for r in rows if r["category"] is not None]
     n = len(assessed)
-    over(sum(not r["quote_found"] for r in assessed), n, gates["max_quote_not_found_share"],
+    by_post_quote = {same_post(r["text"]): bool(r["quote_found"]) for r in assessed}
+    over(sum(not ok for ok in by_post_quote.values()), len(by_post_quote), gates["max_quote_not_found_share"],
          "quotes not found in the post")
     over(sum(claims_nothing(r) for r in assessed), n, gates["max_unsure_share"], "unsure")
     over(sum(len(r["reason"] or "") > gates["max_reason_chars"] for r in assessed), n,

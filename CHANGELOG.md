@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased — client package & evidence privacy fixes + all 6 new 2025 language packs (`en1`, `ru1`, `ro1`, `es1`, `ar1`, `fr1`) (2026-12-14)
+## Unreleased — quote-grounding & distinct-post safeguard fix + 2025 language packs (`en1`, `ru1`, `ro1`, `es1`, `ar1`, `fr1`) (2026-12-14..15)
+
+- **Ellipsis quote-grounding & distinct-post quote check fixed (`checker/verdict.py`, `checker/checks.py`, `checker/tests/test_checker.py`, 2026-12-15):**
+  - Diagnosed the `2026-12-15 00:15:04` safeguard pause across Hungarian groups 25 (`hu-20261210-199db8c78d-r5`, stopped at 150/500 with `quotes not found: 13/150` from only 5 distinct long posts, two repeated 6× and 4×) and 26 (`hu-20261210-e85bb2a93e-r5`, stopped at 50/239 with `quotes not found: 8/50` from only 4 distinct posts, 5/8 verbatim quotes rejected solely because post-native `...` produced a 1-word adjacent fragment).
+  - Replaced `_joined_passages` with `_ground_joined` in `checker/verdict.py`: allows ellipsis-joined passages with ≥ 4 total words and ≥ 1 part of ≥ 3 words (supporting short fragments next to post-native `...`), aligns per-part passages (≥ 4 words) monotonically so minor drift in one long part does not discard a grounded excerpt, strips leading/trailing ellipsis, and still rejects trivial `"the ... and"` spoofing.
+  - Updated `quotes_come_from_the_post` in `checker/checks.py` (`evaluate` and `running_problems`) to deduplicate by `same_post`, so duplicated long campaign posts cannot multiply one quote mismatch past the 8% threshold.
+  - Added regression tests (`393/393` tests pass in `script/verify-contracts.sh`).
+  - Planned 3 recovery rounds (`en-20261214-0ad7dd009e-r2` 80 rows `--test`, `hu-20261210-199db8c78d-r6` 350 rows, `hu-20261210-e85bb2a93e-r6` 189 rows), cleanly reloaded `com.spot.checker` between rows (zero lost rows), and resumed judging.
+  - Confirmed `ar-20261214-95c2319cf5-r1` (`ar1` 150-post sample) completed cleanly overnight (`150/150`, 0 failed, 94% verbatim Arabic quotes matched) and `com.spot.daily-backup` ran cleanly at `00:45:02` (`checker-20261215-004502.sqlite3`).
 
 - **Safeguard streak bug fixed for unreleased languages (`checker/control.py`):**
   - `bad_batches_in_a_row` now resets the failure streak when a completed batch fails **only** `RELEASE_CHECKS` (a healthy batch on an unreleased language), preventing false 2-in-a-row safeguard pauses across stops separated by many clean batches (caught on Hungarian group 20 `hu-20261210-eaeb22162c-r5`, where 15 straight clean `hu10` groups had been skipped).

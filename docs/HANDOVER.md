@@ -5,6 +5,15 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-15 Europe/Budapest - Antigravity (Ellipsis quote-grounding & distinct-post quote check fix; 3 recovery rounds running)
+
+- **Root cause of `2026-12-15 00:15:04` safeguard pause:** Hungarian group 25 (`hu-20261210-199db8c78d-r5`) stopped at 150/500 (`13/150` `quote_found=0`, 8.7%, only 5 distinct long posts — two repeated 6× and 4×), and group 26 (`hu-20261210-e85bb2a93e-r5`) stopped at 50/239 (`8/50` `quote_found=0`, 16%, only 4 distinct posts — 5/8 verbatim quotes rejected because `_joined_passages` barred 1-word fragments adjacent to post-native `...`). `en-20261214-0ad7dd009e-r1` also stopped at 70/150 (`quotes not found: 8/70`). Overnight milestones verified clean: `ar-20261214-95c2319cf5-r1` (`150/150`, 0 failed, 94% verbatim Arabic quotes) and `com.spot.daily-backup` at `00:45:02` (`checker-20261215-004502.sqlite3`).
+- **Fixes implemented & verified (`checker/verdict.py`, `checker/checks.py`, `checker/tests/test_checker.py`):**
+  - `_ground_joined` replaces `_joined_passages`: accepts ellipsis-joined passages with ≥ 4 total words and ≥ 1 part of ≥ 3 words, runs monotonic per-part `_aligned_passage` alignment for parts ≥ 4 words, trims outer ellipsis, and rejects trivial `"the ... and"` spoofing.
+  - `quotes_come_from_the_post` in `evaluate` and `running_problems` now counts per distinct post (`same_post`) so repeated long posts cannot multiply a single mismatch past 8%.
+  - `bash script/verify-contracts.sh` passes **`393/393`** (`233` checker + contract tests + `160` legacy regressions).
+- **Recovery & live reload:** planned `en-20261214-0ad7dd009e-r2` (80 rows `--test`), `hu-20261210-199db8c78d-r6` (350 rows), and `hu-20261210-e85bb2a93e-r6` (189 rows); paused cleanly after the in-progress row, reloaded `com.spot.checker` (`pid 27441`), and resumed. Live worker is actively processing `en-20261214-0ad7dd009e-r2` (`~0.2 h`), followed by all 5 remaining Hungarian `hu10` rounds (`1,193` rows, `~3.1 h` total).
+
 ## 2026-12-14 Europe/Budapest - Antigravity (Safeguard streak fix for unreleased languages; HU r6 planned; ar1 & en1 150-post samples running)
 
 - **Safeguard pause diagnosed & fixed (`checker/control.py::bad_batches_in_a_row`):** `hu-20261210-eaeb22162c-r5` (`pos09501-10000`) stopped early at 85/500 (`quotes not found: 8 of 85`, 9% vs 8% limit, 0 failed), and `bad_batches_in_a_row` falsely paired it with yesterday's `hu-20261210-6fc1ae76e1-r5` because all 15 clean `hu10` batches in between had `passed=False` solely on `RELEASE_CHECKS`. Fixed `bad_batches_in_a_row` to reset the streak on healthy release-only holds (with regression test); `391/391` tests pass.

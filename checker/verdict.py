@@ -38,19 +38,54 @@ _NEGATIONS = {"nicht", "nichts", "kein", "keine", "keinen", "keinem", "keiner", 
               "ohne", "weder", "not", "no", "never", "nem", "ne", "sem", "soha"}
 
 
-def _joined_passages(quote: str, post: str) -> bool:
-    """Two or more passages of at least two words each, all exact, in the order the post has them."""
-    parts = [p.strip(_QUOTE_MARKS + ".,;:!?") for p in _ELLIPSIS.split(_normalise(quote))]
-    parts = [p for p in parts if p]
-    if len(parts) < 2 or any(len(_WORD.findall(p)) < 2 for p in parts):
-        return False
+def _ground_joined(quote: str, post: str) -> tuple[bool, str, str | None]:
+    """Verify ellipsis-joined or ellipsis-trimmed passages verbatim in order (with safe per-part alignment).
+
+    Requires >= 4 total words and at least one passage of >= 3 words so trivial 1-word fragments cannot spoof a quote,
+    while allowing posts whose own text contains '...' (producing a 1-word adjacent fragment) to pass cleanly.
+    """
+    raw_parts = [p.strip(_QUOTE_MARKS + ".,;:!?") for p in _ELLIPSIS.split(_normalise(quote))]
+    parts = [p for p in raw_parts if p]
+    if not parts:
+        return False, quote, None
+    word_counts = [len(_WORD.findall(p)) for p in parts]
+    if len(parts) == 1:
+        if quote_in_post(parts[0], post):
+            return True, parts[0], ALIGNED_NOTE
+        aligned = _aligned_passage(parts[0], post)
+        if aligned is not None:
+            return True, aligned, ALIGNED_NOTE
+        return False, quote, None
+    if sum(word_counts) < 4 or max(word_counts) < 3 or any(wc < 1 for wc in word_counts):
+        return False, quote, None
     haystack, position = _normalise(post), 0
-    for part in parts:
+    rebuilt: list[str] = []
+    used_align = False
+    for part, wc in zip(parts, word_counts):
         found = haystack.find(part, position)
-        if found < 0:
-            return False
-        position = found + len(part)
-    return True
+        if found >= 0:
+            rebuilt.append(part)
+            position = found + len(part)
+            continue
+        if wc >= 4:
+            aligned = _aligned_passage(part, post)
+            if aligned is not None:
+                norm_aligned = _normalise(aligned)
+                found2 = haystack.find(norm_aligned, position)
+                if found2 >= 0:
+                    rebuilt.append(aligned)
+                    position = found2 + len(norm_aligned)
+                    used_align = True
+                    continue
+        return False, quote, None
+    delivered = " ... ".join(rebuilt) if used_align else quote
+    return True, delivered, JOINED_NOTE
+
+
+def _joined_passages(quote: str, post: str) -> bool:
+    """Two or more passages in the order the post has them (strict verbatim/aligned)."""
+    ok, _, note = _ground_joined(quote, post)
+    return ok and note == JOINED_NOTE
 
 
 def _spelling_variant(quoted: str, written: str) -> bool:
@@ -94,8 +129,9 @@ def ground_quote(quote: str, post: str) -> tuple[bool, str, str | None]:
     """(is the quote backed by the post, the quote to deliver, a note when it was not a plain exact copy)."""
     if quote_in_post(quote, post):
         return True, quote, None
-    if _joined_passages(quote, post):
-        return True, quote, JOINED_NOTE
+    ok, delivered, note = _ground_joined(quote, post)
+    if ok:
+        return True, delivered, note
     passage = _aligned_passage(quote, post)
     if passage is not None:
         return True, passage, ALIGNED_NOTE

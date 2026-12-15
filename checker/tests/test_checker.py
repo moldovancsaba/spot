@@ -3146,3 +3146,40 @@ class LessonsAndJournalTests(Base):
                 p = pkg / rel
                 self.assertTrue(p.is_file(), f"Missing note file {rel}")
                 self.assertGreater(len(p.read_text(encoding="utf-8").split()), 100)
+
+    def test_ground_quote_handles_ellipsis_with_short_fragment_and_per_part_alignment(self):
+        from checker import verdict
+        post = "Wait... the writer explicitly claims that Jews control all global banks and media today."
+        # Leading 1-word fragment before post's own '...' plus exact continuation
+        ok, delivered, note = verdict.ground_quote("Wait ... the writer explicitly claims that Jews control all global banks", post)
+        self.assertTrue(ok)
+        self.assertEqual(note, verdict.JOINED_NOTE)
+        # Per-part minor spelling alignment inside a joined quote
+        ok2, delivered2, note2 = verdict.ground_quote(
+            "the writer explicitly claims ... control all global bankz and media today", post)
+        self.assertTrue(ok2)
+        self.assertEqual(note2, verdict.JOINED_NOTE)
+        self.assertIn("banks", delivered2)
+        # Anti-spoofing: trivial two 1-word fragments must still fail
+        ok3, _, _ = verdict.ground_quote("the ... and", post)
+        self.assertFalse(ok3)
+
+    def test_quotes_check_counts_distinct_posts_so_campaign_copies_do_not_false_stop(self):
+        from checker import checks
+        # 50 rows where 1 duplicated post (5 copies) has bad quotes -> 1 of 46 distinct posts (~2.2% <= 8%)
+        rows = [[str(i), f"Unique clean post number {i} with normal text", "Not Antisemitic"] for i in range(1, 46)]
+        for i in range(46, 51):
+            rows.append([str(i), "Repeated long campaign post with identical body", "Not Antisemitic"])
+        batch = self.batch(rows, name="dup_quotes.xlsx", language="xx")
+        real_gen = self.model.generate
+
+        def gen(p):
+            if "Repeated long campaign post" in p:
+                return {"quote": "completely invented quote never in post", "reason": "Neutral.",
+                        "category": "Not Antisemitic", "unsure": False}, 0.1
+            return real_gen(p)
+
+        self.model.generate = gen
+        rid = self.engine.plan_round(batch)
+        self.engine.run_round(rid)
+        self.assertEqual(checks.running_problems(self.store, rid), [])
