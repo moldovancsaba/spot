@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — quote-grounding & distinct-post safeguard fix + AR/EN/HU calibration (`ar2`, `en2`, `hu11`) & 2025 language packs (2026-12-14..15)
+## Unreleased — quote-grounding & distinct-post safeguard fix + AR/EN/HU calibration (`ar2`, `en2`, `hu11`) & 2025 language packs (2026-12-14..22)
+
+- **Hungarian `hu11` unseen held-out verification, 100% 26-group `hu10` completion & `hu_test-200_2026-12-22` client package (`checker/languages/hu.json`, 2026-12-15..22):**
+  - **`hu11` (`p8-hu11-ad160feccc90`) passed all 6 of 6 unseen held-out marks (`hu-20261211-9933b0bba7-r3`, `journal #227`, `837/837` judged, `0` failed at 12,288, `2.2%` unsure, `98.1%` quotes found):** `667/837` (`79.7%`) overall binary agreement (`79.8%` on shared 830 vs `hu10`'s `79.0%`), and **`532/623` (`85.4%`) binary / `474/623` (`76.1%`) exact** on TEV's named human experts (`Istvan_User` + `Nora_User`, `+1.1 pp` binary and `+2.0 pp` exact over `hu10`; `Anti-Israel` exact precision rose from `83.2%` to `88.2%`).
+  - Updated `checker/languages/hu.json` `trust.measured_with` with `hu11`'s real 837-post unseen held-out figures (keeping `tested: false`, `released: []`, and live `hu10` untouched pending owner promote/release decisions).
+  - All 26 groups of `Hungarian_2025_Filtered_Sent to AI.xlsx` (`12,739/12,739` rows = `100.0%`) finished judging under live `hu10` (`0` failed; held until release).
+  - Built, verified (`19/19` checks, `0` "No test figures", `0` model/runtime names in PDF, SHA-256 `ce9f0a2a5b99297d…`, Tab 2 exact 200/200 match), and registered 4-file client package `spot_box/check/client/hu_test-200_2026-12-22/` (`journal #238`) over 200 fresh unseen Hungarian posts (`ID 118–11,936`, zero overlap with TEV DB, first-500, or previous 200-row packs) judged by `hu11` (`45` antisemitic, `4` unsure, `0` failed).
 
 - **Hungarian annotator-segmented audit & `hu11` candidate (`p8-hu11-ad160feccc90`, 2026-12-15):**
   - Audited `hu10` on `client-hu-database-20261211` (`part='practice'` strictly; `held_out` kept untouched) segmented by TEV annotator (`Processed By` in `Hungarian_2025_Categorized.xlsx`): on **named human experts** (`Istvan_User` 85.8% on 2,843 rows + `Nora_User` 89.7% on 87 rows = **`85.9%` binary / `75.2%` exact** on `2,934` rows, balanced 43.3% vs 42.0% positive rate), `hu10` already exceeds the 85% binary mark; the pooled 79.0% figure is pulled down solely by positive-only `Abel_User` (`100%` antisemitic, 75.3% agreement) and `(blank)` (`100%` antisemitic, 45.1% agreement) rows.
