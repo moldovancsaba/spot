@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased — quote-grounding & distinct-post safeguard fix + AR/EN/HU calibration (`ar2`, `en2`, `hu11`) & 2025 language packs (2026-12-14..25)
+## Unreleased — quote-grounding & distinct-post safeguard fix + full 8-language calibration (`hu11`, `ar2`, `en2`, `es2`, `ro2`, `ru2`, `fr2`) (2026-12-14..25)
+
+- **All remaining 2025 language 150-post samples completed, audited in full, and trained back into governed candidates (`es2`, `ro2`, `ru2`, `fr2`, `en2`, 2026-12-25):**
+  - **Spanish (`es1` → `es2` `p8-es2-af905392fef1`, verified `150/150`):** `es1` (`98.7%` quotes, `0` failed) caught 6 everyday Spanish false alarms (`Kike` Spanish name for Enrique + 5× `narizón`/`narizona` teasing/Argentinian banter), `antisionismo` polarity inversion, `Intifada ROCK` café poster, `solución final` non-Jewish metaphor, and missed `Sionazismo.` / `SIONISTAS HDP`. **`es2` verification (`es-20261225-7e02125100-r2`) passed `150/150` (`0` failed, `98.7%` quotes) and hit 14/14 targeted fixes.**
+  - **English (`en2` `p8-en2-928c11e1891a`, verified `150/150` across `r3`+`r4`):** `r4` finished `85/85` (`98.8%` quotes, `0` failed); confirmed fixes on `J3ws` clickbait link (`unsure`), `#jewcrazy @omeradam`, `#hookednose`, and `"Anti-Zionism is the new racism"` polarity inversion.
+  - **Romanian (`ro1` → `ro2` `p8-ro2-368cc9c3c9ec`, journals `266–268`):** `ro1` finished `150/150` (`96.7%` quotes, `0` failed); `ro2` fixes Codreanu-insult (`secătură`) false alarm, Holocaust-denial-observer false alarm, and adds `Planul Kalergi` / `mafia kazară` conspiracy coverage.
+  - **Russian (`ru1` → `ru2` `p8-ru2-5dab43c12c27`, journals `269–271`):** `ru1` finished `150/150` (`98.0%` quotes, `0` failed); `ru2` fixes 7 pro-Jewish / October-7-mourning / anti-antisemitism false alarms (incl. `"Ложь и Холокост"` Scarlett Johansson article, Zionism/anti-Zionism quote polarity, condemning textbook erasure, anti-Hamas vs antisemitism separation) plus `#жиды #гои #заговор` and criminal-haven stereotype misses.
+  - **French (`fr1` → `fr2` `p8-fr2-0349aea743b6`, journals `272–274`):** `fr1` finished `150/150` (**`99.3%` quotes**, `0` failed); `fr2` fixes 7 pro-Israel / French-domestic false alarms (LFI/Rima Hassan Nazi critiques, `"combien de Juifs à Gaza"` pro-Israel defense, domestic TV boycott, hallucinated `"Makhzen"` dogwhistle = Moroccan government) plus hostile `feuj` idiom (`les feuj te l'ont mise`).
+  - Queued candidate verification rounds for `ro2`, `ru2`, and `fr2` (`150` rows each, `--candidate`); live `ro1`/`ru1`/`fr1`/`es1`/`en1` untouched pending owner promote decisions.
 
 - **Owner promotions (`hu11` & `ar2`), German resumed, and remaining 2025 language calibration samples queued (`checker/languages/hu.json`, `checker/languages/ar.json`, 2026-12-25):**
   - Promoted **`hu11` (`p8-hu11-ad160feccc90`)** to live Hungarian (`decision_journal #227`, `override: false`, `--rejudge-done`), re-planning all 26 Hungarian groups in file order (`11,760` rows); Hungarian stays unreleased until owner release.

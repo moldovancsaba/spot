@@ -16,5 +16,13 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": []
+  "history": [],
+  "candidate": {
+    "core": "p8",
+    "notes": [
+      "languages/ru.language.ru2.txt",
+      "cultures/ru-RU.ru2.txt"
+    ],
+    "notes_label": "ru2"
+  }
 }

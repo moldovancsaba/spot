@@ -5,6 +5,17 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-25 Europe/Budapest - Antigravity (All 6 new language 150-post samples completed & audited; es2 verified 14/14; ro2, ru2, fr2 candidates built & queued)
+
+- **Calibration results across all 6 new 2025 languages (`0` failed rows across all 900+ rows):**
+  - **Arabic (`ar2`, promoted live):** `150/150`, `99.3%` quotes found, all audited `ar1` bugs fixed.
+  - **Spanish (`es2` `p8-es2-af905392fef1`, verified `150/150`):** `98.7%` quotes found; hit **14/14 targeted fixes** (`Kike` nickname, 5× `narizón`/`narizona`, `antisionismo` polarity inversion, `Intifada ROCK`, `solución final`, `corta memoria` inversion, `Sionazismo.` & `SIONISTAS HDP`, hashtag `unsure`). Ready for owner promote decision.
+  - **English (`en2` `p8-en2-928c11e1891a`, verified `150/150`):** `r4` finished `85/85` (`98.8%` quotes, `0` failed); fixed `J3ws` bare link, `#jewcrazy @omeradam`, `#hookednose`, `"Anti-Zionism is the new racism"`. Ready for owner promote decision.
+  - **Romanian (`ro1` `150/150`, `96.7%` quotes → candidate `ro2` `p8-ro2-368cc9c3c9ec`, journals `266–268`):** fixes Codreanu-insult & Holocaust-denial-observer false alarms; adds `Planul Kalergi` / `mafia kazară`.
+  - **Russian (`ru1` `150/150`, `98.0%` quotes → candidate `ru2` `p8-ru2-5dab43c12c27`, journals `269–271`):** fixes 7 pro-Jewish / Oct-7-mourning / anti-antisemitism false alarms + `#жиды #гои #заговор` & criminal-haven misses.
+  - **French (`fr1` `150/150`, `99.3%` quotes → candidate `fr2` `p8-fr2-0349aea743b6`, journals `272–274`):** fixes 7 pro-Israel / French-domestic false alarms (LFI/Rima Hassan, `"combien de Juifs à Gaza"`, domestic TV boycott, `"Makhzen"` = Moroccan government) + hostile `feuj` idiom.
+- **Verification & live client work:** queued `ro2`, `ru2`, and `fr2` candidate verification rounds (`150` rows each, `--candidate`, `~1.1 h` total). Meanwhile, live `hu11` and German (`de`) already completed their first 3 client rounds (`de` 1–2 and `hu11` group 1) cleanly.
+
 ## 2026-12-25 Europe/Budapest - Antigravity (Promoted hu11 & ar2 to live; resumed German; queued es1/ro1/ru1/fr1 samples + en2 recovery; doctor 13/13 green)
 
 - **Pre-change backup:** `runs/checker/backups/checker-20261225-124110.sqlite3` (`274.9 MB`).

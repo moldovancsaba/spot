@@ -18,5 +18,13 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": []
+  "history": [],
+  "candidate": {
+    "core": "p8",
+    "notes": [
+      "languages/ro.language.ro2.txt",
+      "cultures/ro-RO.ro2.txt"
+    ],
+    "notes_label": "ro2"
+  }
 }

@@ -20,5 +20,13 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": []
+  "history": [],
+  "candidate": {
+    "core": "p8",
+    "notes": [
+      "languages/es.language.es2.txt",
+      "cultures/es-INTL.es2.txt"
+    ],
+    "notes_label": "es2"
+  }
 }
