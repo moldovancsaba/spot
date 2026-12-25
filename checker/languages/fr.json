@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (83,852 rows, 82,049 unique = 2.1% repeats, 2 empty, 319 > 8,500 chars all fitting num_ctx=12288; Item number ID recognized; 85% X/Twitter). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/fr.language.txt",
-    "cultures/fr-FR.txt"
+    "languages/fr.language.fr2.txt",
+    "cultures/fr-FR.fr2.txt"
   ],
-  "notes_label": "fr1",
+  "notes_label": "fr2",
   "countries": {
     "main": "FR",
     "others": [
@@ -20,13 +20,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/fr.language.fr2.txt",
-      "cultures/fr-FR.fr2.txt"
-    ],
-    "notes_label": "fr2"
-  }
+  "history": [
+    {
+      "version": "p8-fr1-c4e8e647f2a5",
+      "notes": [
+        "languages/fr.language.txt",
+        "cultures/fr-FR.txt"
+      ],
+      "notes_label": "fr1",
+      "core": "p8",
+      "until": "2026-12-25 19:29",
+      "replaced_by": "p8-fr2-0349aea743b6",
+      "reason": "Owner approved 2026-12-25: fr2 verified on 150-post calibration sample (fr-20261225-0ec2799d7d-r2: 150/150, 0 failed, 99.3% quotes found, fixed LFI/pro-Israel/domestic-TV/Makhzen false alarms and caught hostile feuj idiom); French stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }

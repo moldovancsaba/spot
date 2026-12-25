@@ -3127,11 +3127,11 @@ class LessonsAndJournalTests(Base):
         pkg = Path(__file__).resolve().parents[1]
         expected = {
             "en": ("en2", ["languages/en.language.en2.txt", "cultures/en-INTL.en2.txt"]),
-            "ru": ("ru1", ["languages/ru.language.txt", "cultures/ru-RU.txt"]),
-            "ro": ("ro1", ["languages/ro.language.txt", "cultures/ro-RO.txt"]),
+            "ru": ("ru2", ["languages/ru.language.ru2.txt", "cultures/ru-RU.ru2.txt"]),
+            "ro": ("ro2", ["languages/ro.language.ro2.txt", "cultures/ro-RO.ro2.txt"]),
             "es": ("es2", ["languages/es.language.es2.txt", "cultures/es-INTL.es2.txt"]),
             "ar": ("ar2", ["languages/ar.language.ar2.txt", "cultures/ar-MENA.ar2.txt"]),
-            "fr": ("fr1", ["languages/fr.language.txt", "cultures/fr-FR.txt"]),
+            "fr": ("fr2", ["languages/fr.language.fr2.txt", "cultures/fr-FR.fr2.txt"]),
         }
         for code, (label, notes) in expected.items():
             data = json.loads((pkg / "languages" / f"{code}.json").read_text(encoding="utf-8"))

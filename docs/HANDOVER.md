@@ -14,7 +14,9 @@ Historical note:
   - **Romanian (`ro1` `150/150`, `96.7%` quotes → candidate `ro2` `p8-ro2-368cc9c3c9ec`, journals `266–268`):** fixes Codreanu-insult & Holocaust-denial-observer false alarms; adds `Planul Kalergi` / `mafia kazară`.
   - **Russian (`ru1` `150/150`, `98.0%` quotes → candidate `ru2` `p8-ru2-5dab43c12c27`, journals `269–271`):** fixes 7 pro-Jewish / Oct-7-mourning / anti-antisemitism false alarms + `#жиды #гои #заговор` & criminal-haven misses.
   - **French (`fr1` `150/150`, `99.3%` quotes → candidate `fr2` `p8-fr2-0349aea743b6`, journals `272–274`):** fixes 7 pro-Israel / French-domestic false alarms (LFI/Rima Hassan, `"combien de Juifs à Gaza"`, domestic TV boycott, `"Makhzen"` = Moroccan government) + hostile `feuj` idiom.
-- **Verification & live client work:** promoted verified **`es2`** and **`en2`** to live (owner-approved, stay untested/unreleased); queued `ro2`, `ru2`, and `fr2` candidate verification rounds (`150` rows each, `--candidate`, `~1.0 h` total). Meanwhile, live `hu11` and German (`de`) already completed their first 3 client rounds (`de` 1–2 and `hu11` group 1) cleanly.
+- **All 6 new 2025 language packs verified & promoted to v2 live (owner-approved; all stay `tested: false` / unreleased until client reference checks):**
+  - **`ar2`**, **`es2`**, **`en2`**, **`ro2`** (`150/150`, `0` failed, `96.7%` quotes, fixed `r028`/`r064`/`r065`), **`ru2`** (`150/150`, `0` failed, `99.3%` quotes, fixed `r039`/`r064`/`r119`/`r123`/`r016`/`r136`), and **`fr2`** (`150/150`, `0` failed, `99.3%` quotes, fixed `r084`/`r086`/`r098`/`r105`/`r119`/`r127`/`r135`/`r138`).
+- **Live client work running smoothly:** worker rolled back into interleaved **Hungarian `hu11`** and **German `de`** client groups automatically (`0` failed, `checker doctor` 13/13 green).
 
 ## 2026-12-25 Europe/Budapest - Antigravity (Promoted hu11 & ar2 to live; resumed German; queued es1/ro1/ru1/fr1 samples + en2 recovery; doctor 13/13 green)
 

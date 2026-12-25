@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (4,540 rows, 2,111 unique = 53.5% repeats, 0 empty, 153 > 8,500 chars all fitting num_ctx=12288). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/ru.language.txt",
-    "cultures/ru-RU.txt"
+    "languages/ru.language.ru2.txt",
+    "cultures/ru-RU.ru2.txt"
   ],
-  "notes_label": "ru1",
+  "notes_label": "ru2",
   "countries": {
     "main": "RU",
     "others": []
@@ -16,13 +16,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/ru.language.ru2.txt",
-      "cultures/ru-RU.ru2.txt"
-    ],
-    "notes_label": "ru2"
-  }
+  "history": [
+    {
+      "version": "p8-ru1-7f3a987c06d7",
+      "notes": [
+        "languages/ru.language.txt",
+        "cultures/ru-RU.txt"
+      ],
+      "notes_label": "ru1",
+      "core": "p8",
+      "until": "2026-12-25 19:25",
+      "replaced_by": "p8-ru2-5dab43c12c27",
+      "reason": "Owner approved 2026-12-25: ru2 verified on 150-post calibration sample (ru-20261225-df5829a0a2-r2: 150/150, 0 failed, 99.3% quotes found, fixed Scarlett Johansson / Oct 7 / Washington DC / WWII false alarms and caught #жиды #гои #заговор & criminal-haven stereotype); Russian stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }

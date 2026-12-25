@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (1,844 non-empty rows, 1,109 unique = 39.9% repeats, 62 > 8,500 chars all fitting num_ctx=12288; trailing blank rows skipped by intake). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/ro.language.txt",
-    "cultures/ro-RO.txt"
+    "languages/ro.language.ro2.txt",
+    "cultures/ro-RO.ro2.txt"
   ],
-  "notes_label": "ro1",
+  "notes_label": "ro2",
   "countries": {
     "main": "RO",
     "others": [
@@ -18,13 +18,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/ro.language.ro2.txt",
-      "cultures/ro-RO.ro2.txt"
-    ],
-    "notes_label": "ro2"
-  }
+  "history": [
+    {
+      "version": "p8-ro1-606132574476",
+      "notes": [
+        "languages/ro.language.txt",
+        "cultures/ro-RO.txt"
+      ],
+      "notes_label": "ro1",
+      "core": "p8",
+      "until": "2026-12-25 19:25",
+      "replaced_by": "p8-ro2-368cc9c3c9ec",
+      "reason": "Owner approved 2026-12-25: ro2 verified on 150-post calibration sample (ro-20261225-1b74db565e-r2: 150/150, 0 failed, 96.7% quotes found, fixed Codreanu-insult & Holocaust-denial-observer false alarms and caught Planul Kalergi); Romanian stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }
