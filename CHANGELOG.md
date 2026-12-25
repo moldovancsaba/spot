@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — quote-grounding & distinct-post safeguard fix + AR/EN/HU calibration (`ar2`, `en2`, `hu11`) & 2025 language packs (2026-12-14..22)
+## Unreleased — quote-grounding & distinct-post safeguard fix + AR/EN/HU calibration (`ar2`, `en2`, `hu11`) & 2025 language packs (2026-12-14..25)
+
+- **Owner promotions (`hu11` & `ar2`), German resumed, and remaining 2025 language calibration samples queued (`checker/languages/hu.json`, `checker/languages/ar.json`, 2026-12-25):**
+  - Promoted **`hu11` (`p8-hu11-ad160feccc90`)** to live Hungarian (`decision_journal #227`, `override: false`, `--rejudge-done`), re-planning all 26 Hungarian groups in file order (`11,760` rows); Hungarian stays unreleased until owner release.
+  - Promoted **`ar2` (`p8-ar2-fdc3a7161b73`)** to live Arabic (`override: true`, `ar1` moved to `history`; verified at `149/150` = `99.3%` quotes, `0` failed; stays untested/unreleased until client reference check).
+  - Resumed **German (`de`)** (`125` rounds / `62,024` rows at `num_ctx=12288`) — `checker doctor` now passes **13 of 13 checks**.
+  - Queued remaining 4 calibration samples (`es1`, `ro1`, `ru1`, `fr1` — 150 rows each, `--test`) plus `en2` recovery round (`en-20261214-0ad7dd009e-r4`, 85 remaining rows, `--candidate`) ahead of normal client work (`~1.7 h` total).
 
 - **Hungarian `hu11` unseen held-out verification, 100% 26-group `hu10` completion & `hu_test-200_2026-12-22` client package (`checker/languages/hu.json`, 2026-12-15..22):**
   - **`hu11` (`p8-hu11-ad160feccc90`) passed all 6 of 6 unseen held-out marks (`hu-20261211-9933b0bba7-r3`, `journal #227`, `837/837` judged, `0` failed at 12,288, `2.2%` unsure, `98.1%` quotes found):** `667/837` (`79.7%`) overall binary agreement (`79.8%` on shared 830 vs `hu10`'s `79.0%`), and **`532/623` (`85.4%`) binary / `474/623` (`76.1%`) exact** on TEV's named human experts (`Istvan_User` + `Nora_User`, `+1.1 pp` binary and `+2.0 pp` exact over `hu10`; `Anti-Israel` exact precision rose from `83.2%` to `88.2%`).

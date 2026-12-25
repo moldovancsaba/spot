@@ -5,6 +5,14 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-25 Europe/Budapest - Antigravity (Promoted hu11 & ar2 to live; resumed German; queued es1/ro1/ru1/fr1 samples + en2 recovery; doctor 13/13 green)
+
+- **Pre-change backup:** `runs/checker/backups/checker-20261225-124110.sqlite3` (`274.9 MB`).
+- **Promotions (owner-approved):**
+  - **Hungarian `hu11` (`p8-hu11-ad160feccc90`) promoted to live** (`decision_journal #227`, `override: false`, `--rejudge-done`), planning all 26 Hungarian groups (`11,760` rows) to re-judge with `hu11` (Hungarian stays unreleased pending owner release).
+  - **Arabic `ar2` (`p8-ar2-fdc3a7161b73`) promoted to live** (`override: true`, `ar1` moved to `history`, stays untested/unreleased).
+- **Queue & German resume:** resumed German (`125` rounds / `62,024` rows at `12,288`) and queued 5 calibration test rounds ahead of normal client work (`es1` 150, `ro1` 150, `ru1` 150, `fr1` 150, `en2` recovery 85 rows — `~1.7 h` total), after which the worker interleaves German (`de`) and Hungarian (`hu11`) client groups automatically. `checker doctor` is **13/13 OK**.
+
 ## 2026-12-22 Europe/Budapest - Antigravity (Hungarian 100% complete under hu10; hu11 passed all 6 held-out marks at 85.4% named-expert agreement; hu_test-200_2026-12-22 package ready)
 
 - **`hu11` (`p8-hu11-ad160feccc90`) unseen held-out victory (`hu-20261211-9933b0bba7-r3`, `journal #227`):** PASSED 6/6 marks (`837/837`, `0` failed, `2.2%` unsure, `98.1%` quotes found, `8.7 s/row`): `79.7%` (`667/837`) overall binary (`79.8%` vs `hu10` `79.0%` on shared 830) and **`85.4%` (`532/623`) binary / `76.1%` (`474/623`) exact** on TEV named human experts (`Istvan_User` + `Nora_User`, `+1.1 pp` binary / `+2.0 pp` exact; `Anti-Israel` exact precision `88.2%` vs `83.2%`). Updated `checker/languages/hu.json` `trust.measured_with` (keeping `tested: false`, `released: []`, live `hu10` untouched).

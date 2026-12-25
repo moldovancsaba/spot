@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Plan: docs/LANGUAGES_PLAN_2026-12-10.md, steps H4 (sample) and H5 (check against the client's human-expert Hungarian categories).",
   "core": "p8",
   "notes": [
-    "languages/hu.language.hu10.txt",
-    "cultures/hu-HU.hu10.txt"
+    "languages/hu.language.hu11.txt",
+    "cultures/hu-HU.hu11.txt"
   ],
-  "notes_label": "hu10",
+  "notes_label": "hu11",
   "countries": {
     "main": "HU",
     "others": []
@@ -100,14 +100,19 @@
       "replaced_by": "p8-hu10-fcbc2909cced",
       "reason": "hu10 passed the marks of journal 139 (journal 150): agreement 79.0% as hu8, unsure 4.2% on group 9 (hu8 32%), no copied instructions; model context 12288 at the same time (owner)",
       "by": "claude"
+    },
+    {
+      "version": "p8-hu10-fcbc2909cced",
+      "notes": [
+        "languages/hu.language.hu10.txt",
+        "cultures/hu-HU.hu10.txt"
+      ],
+      "notes_label": "hu10",
+      "core": "p8",
+      "until": "2026-12-25 12:41",
+      "replaced_by": "p8-hu11-ad160feccc90",
+      "reason": "Owner approved 2026-12-25: hu11 passed all 6 of 6 unseen held-out marks (journal 227; 79.7% overall on 837 posts, 85.4% binary / 76.1% exact on named experts Istvan_User + Nora_User, Anti-Israel exact precision 88.2%, 2.2% unsure, 0 failed)",
+      "by": "owner"
     }
-  ],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/hu.language.hu11.txt",
-      "cultures/hu-HU.hu11.txt"
-    ],
-    "notes_label": "hu11"
-  }
+  ]
 }

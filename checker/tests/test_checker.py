@@ -3130,7 +3130,7 @@ class LessonsAndJournalTests(Base):
             "ru": ("ru1", ["languages/ru.language.txt", "cultures/ru-RU.txt"]),
             "ro": ("ro1", ["languages/ro.language.txt", "cultures/ro-RO.txt"]),
             "es": ("es1", ["languages/es.language.txt", "cultures/es-INTL.txt"]),
-            "ar": ("ar1", ["languages/ar.language.txt", "cultures/ar-MENA.txt"]),
+            "ar": ("ar2", ["languages/ar.language.ar2.txt", "cultures/ar-MENA.ar2.txt"]),
             "fr": ("fr1", ["languages/fr.language.txt", "cultures/fr-FR.txt"]),
         }
         for code, (label, notes) in expected.items():

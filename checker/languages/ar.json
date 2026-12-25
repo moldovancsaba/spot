@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (9,971 non-empty rows, 5,756 unique = 42.3% repeats, 171 > 8,500 chars all fitting num_ctx=12288; Primary Key ID recognized; trailing blank rows skipped). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (reading/quote-extraction sample check first, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/ar.language.txt",
-    "cultures/ar-MENA.txt"
+    "languages/ar.language.ar2.txt",
+    "cultures/ar-MENA.ar2.txt"
   ],
-  "notes_label": "ar1",
+  "notes_label": "ar2",
   "countries": {
     "main": "MENA",
     "others": [
@@ -22,13 +22,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/ar.language.ar2.txt",
-      "cultures/ar-MENA.ar2.txt"
-    ],
-    "notes_label": "ar2"
-  }
+  "history": [
+    {
+      "version": "p8-ar1-f0c47bc86018",
+      "notes": [
+        "languages/ar.language.txt",
+        "cultures/ar-MENA.txt"
+      ],
+      "notes_label": "ar1",
+      "core": "p8",
+      "until": "2026-12-25 12:41",
+      "replaced_by": "p8-ar2-fdc3a7161b73",
+      "reason": "Owner approved 2026-12-25: ar2 verified on 150-post calibration sample (ar-20261214-95c2319cf5-r2: 150/150, 0 failed, 99.3% quotes found, fixed all audited ar1 failure modes); Arabic stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }
