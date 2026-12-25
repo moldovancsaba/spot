@@ -3126,10 +3126,10 @@ class LessonsAndJournalTests(Base):
     def test_english_language_pack_en1_is_valid_unreleased_and_notes_exist(self):
         pkg = Path(__file__).resolve().parents[1]
         expected = {
-            "en": ("en1", ["languages/en.language.txt", "cultures/en-INTL.txt"]),
+            "en": ("en2", ["languages/en.language.en2.txt", "cultures/en-INTL.en2.txt"]),
             "ru": ("ru1", ["languages/ru.language.txt", "cultures/ru-RU.txt"]),
             "ro": ("ro1", ["languages/ro.language.txt", "cultures/ro-RO.txt"]),
-            "es": ("es1", ["languages/es.language.txt", "cultures/es-INTL.txt"]),
+            "es": ("es2", ["languages/es.language.es2.txt", "cultures/es-INTL.es2.txt"]),
             "ar": ("ar2", ["languages/ar.language.ar2.txt", "cultures/ar-MENA.ar2.txt"]),
             "fr": ("fr1", ["languages/fr.language.txt", "cultures/fr-FR.txt"]),
         }

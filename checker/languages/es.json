@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (722 non-empty rows, 660 unique = 8.6% repeats, 11 > 8,500 chars all fitting num_ctx=12288; trailing blank rows skipped by intake). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/es.language.txt",
-    "cultures/es-INTL.txt"
+    "languages/es.language.es2.txt",
+    "cultures/es-INTL.es2.txt"
   ],
-  "notes_label": "es1",
+  "notes_label": "es2",
   "countries": {
     "main": "INTL",
     "others": [
@@ -20,13 +20,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/es.language.es2.txt",
-      "cultures/es-INTL.es2.txt"
-    ],
-    "notes_label": "es2"
-  }
+  "history": [
+    {
+      "version": "p8-es1-a2aebfbf3aff",
+      "notes": [
+        "languages/es.language.txt",
+        "cultures/es-INTL.txt"
+      ],
+      "notes_label": "es1",
+      "core": "p8",
+      "until": "2026-12-25 18:18",
+      "replaced_by": "p8-es2-af905392fef1",
+      "reason": "Owner approved 2026-12-25: es2 verified on 150-post calibration sample (es-20261225-7e02125100-r2: 150/150, 0 failed, 98.7% quotes found, 14/14 targeted fixes hit); Spanish stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }

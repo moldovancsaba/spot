@@ -5,10 +5,10 @@
   "evidence": "Not tested yet. Dataset inspected 2026-12-14 (13,029 rows, 9,966 unique, 0 empty, 189 > 8,500 chars all fitting num_ctx=12288). Plan: docs/LANGUAGES_PLAN_2026-12-10.md (sample run next, then client reference check).",
   "core": "p8",
   "notes": [
-    "languages/en.language.txt",
-    "cultures/en-INTL.txt"
+    "languages/en.language.en2.txt",
+    "cultures/en-INTL.en2.txt"
   ],
-  "notes_label": "en1",
+  "notes_label": "en2",
   "countries": {
     "main": "INTL",
     "others": [
@@ -21,13 +21,19 @@
   "tested_with": null,
   "trust": null,
   "released": [],
-  "history": [],
-  "candidate": {
-    "core": "p8",
-    "notes": [
-      "languages/en.language.en2.txt",
-      "cultures/en-INTL.en2.txt"
-    ],
-    "notes_label": "en2"
-  }
+  "history": [
+    {
+      "version": "p8-en1-b009cfccf209",
+      "notes": [
+        "languages/en.language.txt",
+        "cultures/en-INTL.txt"
+      ],
+      "notes_label": "en1",
+      "core": "p8",
+      "until": "2026-12-25 18:18",
+      "replaced_by": "p8-en2-928c11e1891a",
+      "reason": "Owner approved 2026-12-25: en2 verified on 150-post calibration sample (en-20261214-0ad7dd009e-r3+r4: 150/150, 0 failed, 98.8% quotes on r4, fixed J3ws clickbait link, #jewcrazy, #hookednose, and Anti-Zionism polarity inversion); English stays untested/unreleased until client reference check",
+      "by": "owner"
+    }
+  ]
 }
