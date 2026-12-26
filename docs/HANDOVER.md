@@ -5,7 +5,9 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
-## 2026-12-26 Europe/Budapest - Antigravity (All 8 full 2025 client sources live in round-robin baseline queue; 354 open rounds / 174,303 rows left; doctor 13/13 green)
+## 2026-12-26 Europe/Budapest - Antigravity (All 8 full 2025 client sources live in round-robin baseline queue; macOS app 0.6.11 multi-language UI fix)
+
+- **macOS app 0.6.11 (build 15) UI fix:** converted `SpotHomePanels.languagesLine` and `SpotQueueWorkspaceView.shareRow` from single-row `HStack`s to adaptive `LazyVGrid`s so all 8 active languages render cleanly without squished wrapping, `"P..."` button truncation, or horizontal overflow; built and installed to `/Applications/spot.app` (24/7 worker undisturbed).
 
 - **Pre-ingest backup:** `runs/checker/backups/checker-20261226-190342.sqlite3` (`301.1 MB`, kept 14).
 - **Ingested all 6 remaining 2025 full client workbooks (`journals #291–#296`, `--kind client --sender client --purpose "Full 2025 baseline run"` — `113,958` rows across `231` groups of 500):**

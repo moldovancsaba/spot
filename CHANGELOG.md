@@ -2,6 +2,10 @@
 
 ## Unreleased — full 8-language 2025 baseline ingest & calibration (`hu11`, `ar2`, `en2`, `es2`, `ro2`, `ru2`, `fr2`) (2026-12-14..26)
 
+- **macOS app 0.6.11 (build 15) — responsive multi-language grid layout (`app/macos/Sources/SpotViews/SpotHomePanels.swift`, `SpotQueueWorkspaceView.swift`):**
+  - Replaced the single-row `HStack` of `Capsule` language pills in `SpotHomePanels.languagesLine` with an adaptive `LazyVGrid` (`minimum: 280`) of two-line rounded cards (`name`, monospaced live version, non-truncating `Pause`/`Resume` button on line 1; run + release state on line 2), eliminating squished mid-word wrapping and `"P..."` button truncation with 8 active languages.
+  - Replaced the single-row `HStack` of 200 pt language turn pickers in `SpotQueueWorkspaceView.shareRow` with an adaptive `LazyVGrid` (`minimum: 220`) so all 8 language share controls wrap cleanly without horizontal overflow.
+
 - **All 6 remaining 2025 full client workbooks ingested & activated into the live 8-language round-robin baseline (`journals #291–#296`, 2026-12-26):**
   - Pre-ingest SQLite backup saved at `runs/checker/backups/checker-20261226-190342.sqlite3` (`301.1 MB`).
   - Ingested all 6 remaining client sources via `checker --by owner ingest ... --kind client --sender client --purpose "Full 2025 baseline run"` (`113,958` rows / `231` groups of 500):

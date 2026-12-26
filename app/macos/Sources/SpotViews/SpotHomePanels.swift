@@ -178,35 +178,69 @@ struct SpotHomePanels: View {
 
     // MARK: - Languages
 
+    private var languageColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 280), spacing: 10)]
+    }
+
     private var languagesLine: some View {
-        HStack(spacing: 10) {
+        LazyVGrid(columns: languageColumns, alignment: .leading, spacing: 10) {
             ForEach(snapshot?.languages ?? []) { language in
-                HStack(spacing: 8) {
-                    Circle().fill(language.paused == true ? Color.orange : Color.green).frame(width: 8, height: 8)
-                    Text(language.name).bold()
-                    Text(SpotFormat.shortVersion(language.liveVersion)).foregroundStyle(.secondary)
-                    Text(language.paused == true ? "paused" : "running")
-                        .foregroundStyle(language.paused == true ? .orange : .primary)
-                    Text(releaseText(language)).foregroundStyle(language.released == true ? .green : .blue)
-                    Button(language.paused == true ? "Resume" : "Pause") {
-                        Task { await service.toggleLanguage(language) }
-                    }
-                    .controlSize(.small)
-                    .disabled(service.busy)
-                }
-                .font(.callout)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color(NSColor.windowBackgroundColor))
-                .clipShape(Capsule())
+                languageCard(language)
             }
-            Spacer()
         }
     }
 
+    private func languageCard(_ language: SpotLanguage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(language.paused == true ? Color.orange : Color.green)
+                    .frame(width: 8, height: 8)
+                Text(language.name)
+                    .font(.callout).bold()
+                    .lineLimit(1)
+                Text(SpotFormat.shortVersion(language.liveVersion))
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                Button(language.paused == true ? "Resume" : "Pause") {
+                    Task { await service.toggleLanguage(language) }
+                }
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(service.busy)
+            }
+
+            HStack(spacing: 6) {
+                Text(language.paused == true ? "paused" : "running")
+                    .foregroundStyle(language.paused == true ? .orange : .secondary)
+                    .lineLimit(1)
+                Text("·")
+                    .foregroundStyle(.tertiary)
+                Text(releaseText(language))
+                    .foregroundStyle(language.released == true ? .green : .blue)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(releaseHelpText(language))
+            }
+            .font(.caption)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(NSColor.windowBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
     private func releaseText(_ language: SpotLanguage) -> String {
-        guard language.released == true else { return "not released: its groups are held" }
+        guard language.released == true else { return "not released · groups held" }
         return language.releaseBasis ?? "released"
+    }
+
+    private func releaseHelpText(_ language: SpotLanguage) -> String {
+        guard language.released == true else { return "Not released yet: finished groups are held instead of delivered." }
+        return language.releaseBasis ?? "Released"
     }
 
     private var languageQuestion: String {

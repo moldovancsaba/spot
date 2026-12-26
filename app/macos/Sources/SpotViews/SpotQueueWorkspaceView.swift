@@ -134,22 +134,43 @@ struct SpotQueueWorkspaceView: View {
 
     // MARK: - Language share
 
+    private var shareColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 220), spacing: 10)]
+    }
+
     private var shareRow: some View {
-        HStack(spacing: 16) {
-            Text("Turns per language").font(.callout).bold()
-            ForEach(languages) { language in
-                Picker(language.name, selection: Binding(
-                    get: { next?.share?[language.code] ?? 1 },
-                    set: { turns in Task { await service.setShare(language.code, turns: turns) } })) {
-                    ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 200)
-                .disabled(service.busy)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Turns per language").font(.callout).bold()
+                Text((next?.share ?? [:]).isEmpty
+                     ? "Strict turns."
+                     : "A language with 2 gets two groups for each one of a language with 1.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
             }
-            Text((next?.share ?? [:]).isEmpty ? "Strict turns." : "A language with 2 gets two groups for each one of a language with 1.")
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer()
+            LazyVGrid(columns: shareColumns, alignment: .leading, spacing: 8) {
+                ForEach(languages) { language in
+                    HStack(spacing: 8) {
+                        Text(language.name)
+                            .font(.callout)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Picker(language.name, selection: Binding(
+                            get: { next?.share?[language.code] ?? 1 },
+                            set: { turns in Task { await service.setShare(language.code, turns: turns) } })) {
+                            ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 112)
+                        .disabled(service.busy)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color(NSColor.controlBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+            }
         }
     }
 
