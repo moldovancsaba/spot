@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased — quote-grounding & distinct-post safeguard fix + full 8-language calibration (`hu11`, `ar2`, `en2`, `es2`, `ro2`, `ru2`, `fr2`) (2026-12-14..25)
+## Unreleased — full 8-language 2025 baseline ingest & calibration (`hu11`, `ar2`, `en2`, `es2`, `ro2`, `ru2`, `fr2`) (2026-12-14..26)
+
+- **All 6 remaining 2025 full client workbooks ingested & activated into the live 8-language round-robin baseline (`journals #291–#296`, 2026-12-26):**
+  - Pre-ingest SQLite backup saved at `runs/checker/backups/checker-20261226-190342.sqlite3` (`301.1 MB`).
+  - Ingested all 6 remaining client sources via `checker --by owner ingest ... --kind client --sender client --purpose "Full 2025 baseline run"` (`113,958` rows / `231` groups of 500):
+    - `es-2bc407dcc6`: `Spanish_2025_Filtered_Sent to AI.xlsx` (`722` rows, `660` unique, `2` groups, live `es2`)
+    - `ro-124a5d87c3`: `Romanian_2025_Filtered_Sent to AI.xlsx` (`1,844` rows, `1,109` unique, `4` groups, live `ro2`)
+    - `ru-2389e6cf4b`: `Russian_2025_Filtered_Sent to AI.xlsx` (`4,540` rows, `2,111` unique, `10` groups, live `ru2`)
+    - `ar-423d09d917`: `Arabic_2025_Filtered_Sent to AI.xlsx` (`9,971` rows, `5,756` unique, `20` groups, live `ar2`)
+    - `en-1b4b51b178`: `English_2025_Filtered_Sent to AI.xlsx` (`13,029` rows, `9,979` unique, `27` groups, live `en2`)
+    - `fr-5f3bfb5940`: `French_2025_Filtered_Sent to AI.xlsx` (`83,852` rows, `82,075` unique, `168` groups, live `fr2`)
+  - Activated all `231/231` backlog groups directly via `Service.take_in()` (`0` remaining backlog) so SPOT's round-robin scheduler rotates immediately across all **8 client sources** (`de`, `ar`, `en`, `es`, `ro`, `ru`, `fr`, `hu` — `354` open rounds / `174,303` remaining rows of `188,721` total baseline rows). Verified `checker doctor` **`13/13` green** (`211 GB` free).
 
 - **All remaining 2025 language 150-post samples completed, audited in full, and trained back into governed candidates (`es2`, `ro2`, `ru2`, `fr2`, `en2`, 2026-12-25):**
   - **Spanish (`es1` → `es2` `p8-es2-af905392fef1`, verified `150/150`):** `es1` (`98.7%` quotes, `0` failed) caught 6 everyday Spanish false alarms (`Kike` Spanish name for Enrique + 5× `narizón`/`narizona` teasing/Argentinian banter), `antisionismo` polarity inversion, `Intifada ROCK` café poster, `solución final` non-Jewish metaphor, and missed `Sionazismo.` / `SIONISTAS HDP`. **`es2` verification (`es-20261225-7e02125100-r2`) passed `150/150` (`0` failed, `98.7%` quotes) and hit 14/14 targeted fixes.**

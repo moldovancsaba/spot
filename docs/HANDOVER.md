@@ -5,6 +5,19 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-26 Europe/Budapest - Antigravity (All 8 full 2025 client sources live in round-robin baseline queue; 354 open rounds / 174,303 rows left; doctor 13/13 green)
+
+- **Pre-ingest backup:** `runs/checker/backups/checker-20261226-190342.sqlite3` (`301.1 MB`, kept 14).
+- **Ingested all 6 remaining 2025 full client workbooks (`journals #291–#296`, `--kind client --sender client --purpose "Full 2025 baseline run"` — `113,958` rows across `231` groups of 500):**
+  - `es-2bc407dcc6`: `Spanish_2025_Filtered_Sent to AI.xlsx` (`722` rows / `660` unique / `2` groups, `es2`)
+  - `ro-124a5d87c3`: `Romanian_2025_Filtered_Sent to AI.xlsx` (`1,844` rows / `1,109` unique / `4` groups, `ro2`)
+  - `ru-2389e6cf4b`: `Russian_2025_Filtered_Sent to AI.xlsx` (`4,540` rows / `2,111` unique / `10` groups, `ru2`)
+  - `ar-423d09d917`: `Arabic_2025_Filtered_Sent to AI.xlsx` (`9,971` rows / `5,756` unique / `20` groups, `ar2`)
+  - `en-1b4b51b178`: `English_2025_Filtered_Sent to AI.xlsx` (`13,029` rows / `9,979` unique / `27` groups, `en2`)
+  - `fr-5f3bfb5940`: `French_2025_Filtered_Sent to AI.xlsx` (`83,852` rows / `82,075` unique / `168` groups, `fr2`)
+- **Activated all `231/231` split backlog groups via `Service.take_in()` (`0` remaining in `box/backlog/`):** all 8 client sources (`de`, `hu`, `es`, `ro`, `ru`, `ar`, `en`, `fr` — `188,721` total rows) are now active in SPOT's round-robin queue (`354` open rounds / `174,303` remaining rows alongside `14/125` German and `14/26` Hungarian `hu11` groups already complete).
+- **Health check:** `checker doctor` passes **13/13** (`211 GB` free disk, `com.spot.checker` `pid 739` running cleanly with `0` failed rows). Exact-duplicate reuse in SQLite will materially reduce wall-clock time on `ru` (53.5% repeats), `ar` (42.3%), `ro` (39.9%), and `en` (23.5%).
+
 ## 2026-12-25 Europe/Budapest - Antigravity (All 6 new language 150-post samples completed & audited; es2 verified 14/14; ro2, ru2, fr2 candidates built & queued)
 
 - **Calibration results across all 6 new 2025 languages (`0` failed rows across all 900+ rows):**
