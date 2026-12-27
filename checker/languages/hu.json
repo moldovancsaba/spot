@@ -1,8 +1,8 @@
 {
   "code": "hu",
   "name": "Hungarian",
-  "tested": false,
-  "evidence": "Not tested yet. Plan: docs/LANGUAGES_PLAN_2026-12-10.md, steps H4 (sample) and H5 (check against the client's human-expert Hungarian categories).",
+  "tested": true,
+  "evidence": "Released by owner on 2026-12-27: Owner release of hu11 (p8-hu11-ad160feccc90) after passing 6/6 unseen held-out marks (85.4% named-expert binary / 76.1% exact, 79.7% overall on 837 posts, journal #227) and clean 100% completion of all 26 Hungarian 2025 groups (12,739 rows, 0 failed, 97.9% quotes grounded, 2.6% unsure).",
   "core": "p8",
   "notes": [
     "languages/hu.language.hu11.txt",
@@ -60,7 +60,22 @@
       ]
     }
   },
-  "released": [],
+  "released": [
+    {
+      "model": "qwen3.8:27b",
+      "digest": "47951e4a666180bc2aedfc93c169472f2de783696fe196efbf063f5730ecf163",
+      "prompt_version": "p8-hu11-ad160feccc90",
+      "options": {
+        "temperature": 0.0,
+        "top_k": 1,
+        "num_ctx": 12288,
+        "think": false
+      },
+      "on": "2026-12-27",
+      "by": "owner",
+      "basis": "Owner release of hu11 (p8-hu11-ad160feccc90) after passing 6/6 unseen held-out marks (85.4% named-expert binary / 76.1% exact, 79.7% overall on 837 posts, journal #227) and clean 100% completion of all 26 Hungarian 2025 groups (12,739 rows, 0 failed, 97.9% quotes grounded, 2.6% unsure)."
+    }
+  ],
   "history": [
     {
       "version": "p8-hu2-539b801940d0",

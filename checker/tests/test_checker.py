@@ -213,7 +213,8 @@ class LanguageLayerTests(unittest.TestCase):
         notes = hu.prompt_notes
         self.assertLess(notes.index("Language notes (Hungarian)"), notes.index("Country notes (Hungary)"))
         self.assertEqual(hu.build("Szia"), BASE + notes + TAIL + '"Szia"')
-        self.assertFalse(hu.tested)
+        self.assertTrue(hu.tested)
+        self.assertTrue(hu.released)
         self.assertNotEqual(hu.prompt_version, load_language("de").prompt_version)
 
     def test_german_has_no_notes_and_keeps_its_label(self):
@@ -2224,16 +2225,16 @@ class GoldfishHomeTests(Base):
         self.assertEqual(levels, sorted(levels, key=["act", "decide", "waiting"].index))
 
     def test_an_unreleased_language_says_what_it_waits_for(self):
-        self.plan("hu", "a", 100, category="Not-Antisemitic")
+        self.plan("es", "a", 100, category="Not-Antisemitic")
         self.service().finish_rounds()
-        self.assertIn("not released", self.needs()["release:hu"]["title"])
-        self.store.journal_add("client_package", "pilot sent to the client", by="owner", language="hu")
-        waiting = self.needs()["experts:hu"]
+        self.assertIn("not released", self.needs()["release:es"]["title"])
+        self.store.journal_add("client_package", "pilot sent to the client", by="owner", language="es")
+        waiting = self.needs()["experts:es"]
         self.assertEqual((waiting["level"], waiting["action"]["page"]), ("waiting", "training"))
-        self.store.reference_add("experts-hu", "hu", [{"item_id": "1", "part": "held_out",
+        self.store.reference_add("experts-es", "es", [{"item_id": "1", "part": "held_out",
                                                        "category": "Not Antisemitic", "unsure": False}],
                                  by="client-experts")
-        self.assertIn("answers are in", self.needs()["release:hu"]["title"])
+        self.assertIn("answers are in", self.needs()["release:es"]["title"])
 
     def test_samples_and_training_jobs_ask_nothing(self):
         from checker import jobs as jobs_module
@@ -2251,21 +2252,21 @@ class GoldfishHomeTests(Base):
         self.assertIn("boom", snap["needs"][0]["detail"])
 
     def test_the_clients_newest_word_replaces_the_wait_for_the_experts(self):
-        self.plan("hu", "a", 100, category="Not-Antisemitic")
+        self.plan("es", "a", 100, category="Not-Antisemitic")
         self.service().finish_rounds()
-        self.store.journal_add("client_package", "pilot sent to the client", by="owner", language="hu")
-        self.assertIn("experts:hu", self.needs())
-        self.store.journal_add("client_feedback", "client: no expert sheet", by="claude", language="hu",
+        self.store.journal_add("client_package", "pilot sent to the client", by="owner", language="es")
+        self.assertIn("experts:es", self.needs())
+        self.store.journal_add("client_feedback", "client: no expert sheet", by="claude", language="es",
                                details={"title": "the client sends a categorized database instead",
                                         "next": "Import it on the Training page.", "level": "waiting"})
         after = self.needs()
-        self.assertNotIn("experts:hu", after)
-        self.assertEqual((after["client:hu"]["level"], after["client:hu"]["action"]["page"]), ("waiting", "training"))
-        self.assertIn("categorized database", after["client:hu"]["title"])
-        self.store.reference_add("client-db-hu", "hu", [{"item_id": "1", "part": "held_out",
+        self.assertNotIn("experts:es", after)
+        self.assertEqual((after["client:es"]["level"], after["client:es"]["action"]["page"]), ("waiting", "training"))
+        self.assertIn("categorized database", after["client:es"]["title"])
+        self.store.reference_add("client-db-es", "es", [{"item_id": "1", "part": "held_out",
                                                          "category": "Not Antisemitic", "unsure": False}],
                                  by="client")
-        self.assertIn("answers are in", self.needs()["release:hu"]["title"])  # once their answers are stored
+        self.assertIn("answers are in", self.needs()["release:es"]["title"])  # once their answers are stored
 
     def test_nothing_needs_the_owner_when_all_is_well(self):
         self.plan("de", "a", 100, category="Not-Antisemitic")
@@ -2274,7 +2275,8 @@ class GoldfishHomeTests(Base):
         self.assertEqual([n["key"] for n in snap["needs"]], ["worker"])  # tests run no 24/7 worker
         self.assertEqual(snap["next"]["rounds"], [])
         by_code = {x["code"]: x for x in snap["languages"]}
-        self.assertFalse(by_code["hu"]["released"])
+        self.assertTrue(by_code["hu"]["released"])
+        self.assertFalse(by_code["es"]["released"])
         german = load_language("de")
         released = [r.get("prompt_version") for r in german.released or []]
         self.assertEqual(by_code["de"]["released"], german.prompt_version in released
@@ -2745,6 +2747,50 @@ class OutputsAndFiltersTests(Base):
         self.assertTrue(added[0]["backfilled"])
         self.assertEqual(packages.backfill_deliveries(self.store, self.settings, by="owner"), [])
 
+    def test_merged_package_preserves_rich_source_styles(self):
+        from openpyxl import Workbook, load_workbook
+        from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+        from checker import jobs, packages
+
+        def styled_sheet(name: str, rows: list[list[str]]) -> Path:
+            src = self.dir / name
+            wb = Workbook()
+            ws = wb.active
+            ws.append(["ID", "Text", "Category"])
+            for r in rows:
+                ws.append(r)
+            thin = Side(style="thin", color="CCCCCC")
+            for c, align in enumerate([Alignment(horizontal="center"), Alignment(wrap_text=True, vertical="top"),
+                                       Alignment(horizontal="right")], start=1):
+                ws.cell(1, c).font = Font(bold=True, color="FFFFFF")
+                ws.cell(1, c).fill = PatternFill("solid", fgColor="1F4E78")
+                ws.cell(1, c).alignment = align
+                ws.cell(1, c).border = Border(left=thin, right=thin, top=thin, bottom=thin)
+            ws.cell(2, 1).alignment = Alignment(horizontal="left", vertical="center")
+            ws.cell(2, 2).alignment = Alignment(wrap_text=True, vertical="top")
+            ws.cell(2, 3).alignment = Alignment(horizontal="center", vertical="bottom")
+            wb.save(src)
+            wb.close()
+            return src
+
+        b1, _ = add_file(self.store, self.settings, styled_sheet("styled1.xlsx", [["1", "Calm styled post", "Not-Antisemitic"]]), "xx")
+        b2, _ = add_file(self.store, self.settings, styled_sheet("styled2.xlsx", [["2", "[Classical Antisemitism] Hostile styled post", "Classical Antisemitism"]]), "xx")
+        for b in (b1, b2):
+            r = self.engine.plan_round(b)
+            self.engine.run_round(r)
+        sha = {b["batch_id"]: b["file_sha256"] for b in self.store.batches()}
+        jobs.register(self.settings, job_id="xx-styled", name="styled_whole.xlsx", language="xx", sheet_rows=2,
+                      flagged_rows=2, parts=[
+                          {"file": "styled1.xlsx", "sha256": sha[b1], "first": 1, "last": 1},
+                          {"file": "styled2.xlsx", "sha256": sha[b2], "first": 2, "last": 2}])
+        pkg = packages.build_package(self.store, self.settings, "xx-styled", rows_spec="1-2",
+                                     kind="experts-check", name="styled-2", by="owner")
+        out_xlsx = Path(pkg["folder"]) / next(f["name"] for f in pkg["files"] if f["role"] == "client_xlsx")
+        reopened = load_workbook(out_xlsx)
+        self.assertTrue(reopened.worksheets[0].cell(1, 1).font.bold)
+        self.assertTrue(reopened.worksheets[0].cell(2, 2).alignment.wrap_text)
+        reopened.close()
+
     def test_review_and_reports_filter_by_version_and_spot_category(self):
         from checker import appdata, training
         b1 = self.batch([
@@ -3097,12 +3143,10 @@ class LessonsAndJournalTests(Base):
         from pypdf import PdfReader
         from checker import checks, client, evidence
         hu_data = json.loads((Path(__file__).resolve().parents[1] / "languages" / "hu.json").read_text(encoding="utf-8"))
-        self.assertFalse(hu_data["tested"])
-        self.assertIsNone(hu_data["tested_with"])
-        self.assertEqual(hu_data["released"], [])
+        self.assertTrue(hu_data["tested"])
+        self.assertTrue(hu_data["released"])
         self.assertIsNotNone(hu_data["trust"])
         mw = hu_data["trust"]["measured_with"]
-        # Measured test figures exist for hu10 without unlocking delivery_allowed
         self.assertTrue(checks.matches_test(mw, mw["model"], mw["digest"], mw["prompt_version"],
                                             {**mw["options"], "num_ctx": 12288}))
         # Evidence PDF must never contain 'Model behind it' or actual model names

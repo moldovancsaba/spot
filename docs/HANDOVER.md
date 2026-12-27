@@ -5,6 +5,17 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-27 Europe/Budapest - Antigravity (Hungarian hu11 100% complete, owner-released & full 12,739-row delivery packaged; packages.py style fix; German running full speed)
+
+- **Hungarian `hu11` (`p8-hu11-ad160feccc90`) 100% complete (`12,739 / 12,739` rows, `26/26` groups, `0` failed):**
+  - Caught & filled 5 partial `hu11` rounds (979 rows), retried 1 cut-off row (`pos11501-12000` `row_no=107`), and cleanly finished long-article groups `pos08501-09000` & `pos09501-10000` overnight (including clean `00:45` backup `checker-20261227-004505.sqlite3` & `01:00` reboot).
+  - Final stats across `12,726` assessed rows (`+ 13` empty): `4,700` antisemitic (`36.9%`: `2,108` Classical, `1,190` Anti-Israel, `969` Conspiracy, `231` Holocaust Denial, `143` Latent, `59` Anti-Judaism), `8,026` Not Antisemitic (`63.1%`), `335` unsure (`2.6%`), `12,464` verbatim quotes found (`97.94%`).
+- **Owner release & full 2025 client delivery package ready to send:**
+  - Released Hungarian via `checker --by owner release --language hu` (`journal #318`, `checker/languages/hu.json` updated).
+  - Built & independently verified `spot_box/check/client/hu_full-2025_2026-12-27-2/` (`journal #319`): `spot_hungarian_full-2025-categorised_2026-12-27.xlsx` (`9.62 MB`, SHA-256 `11aa192f620f34f98bb31b226daf8e88e4da51254c67e5ff71106f639af8fc4b`, `12/12` checks PASS, `0` empty added cells, `0` `"No test figures"`, `0` model/runtime names), matching `.evidence.pdf`, and covering `.docx` delivery letter.
+- **Bugfix (`checker/packages.py` + `checker/tests/test_checker.py`):** fixed cross-workbook `openpyxl` `StyleArray` `IndexError` in `_build_merged_client_xlsx` via `_import_style` and pre-fetched `first_judged` timestamps in one query (`<10 s` build time for 12,739 rows).
+- **German (`de-c2b7ed1825`, `priority 1`) running continuously at full speed:** `18/125` groups complete, `107` rounds / `52,914` rows left (`~5.0–5.5 days`), `checker doctor` `13/13` green.
+
 ## 2026-12-26 Europe/Budapest - Antigravity (All 8 full 2025 client sources live in round-robin baseline queue; macOS app 0.6.11 multi-language UI fix)
 
 - **macOS app 0.6.11 (build 15) UI fix:** converted `SpotHomePanels.languagesLine` and `SpotQueueWorkspaceView.shareRow` from single-row `HStack`s to adaptive `LazyVGrid`s so all 8 active languages render cleanly without squished wrapping, `"P..."` button truncation, or horizontal overflow; built and installed to `/Applications/spot.app` (24/7 worker undisturbed).

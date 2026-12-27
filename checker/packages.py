@@ -142,6 +142,23 @@ def _collect_job_rows(store: Store, job: dict, start: int, end: int) -> tuple[li
     return entries, parts_used
 
 
+def _import_style(src_cell, dst_ws):
+    """Register a source workbook cell's visual style in dst_ws's workbook and return a valid StyleArray."""
+    probe = dst_ws.cell(1, 1)
+    saved_style = copy(probe._style)
+    saved_value = probe.value
+    probe.font = copy(src_cell.font)
+    probe.fill = copy(src_cell.fill)
+    probe.border = copy(src_cell.border)
+    probe.alignment = copy(src_cell.alignment)
+    probe.number_format = src_cell.number_format
+    probe.protection = copy(src_cell.protection)
+    imported = copy(probe._style)
+    probe._style = saved_style
+    probe.value = saved_value
+    return imported
+
+
 def _build_merged_client_xlsx(store: Store, settings: Settings, entries: list[dict], language, target: Path) -> dict:
     """Build a verified client workbook for a multi-batch or sliced row selection."""
     first_batch = entries[0]["batch"]
@@ -157,23 +174,38 @@ def _build_merged_client_xlsx(store: Store, settings: Settings, entries: list[di
             if key not in roles_by_model:
                 roles_by_model[key] = client.roles_for(table, *key)
 
-    # Pull header & row styles from the first batch's format source
+    first_by_key = {
+        r[0]: r[1]
+        for r in store.db.execute(
+            "SELECT answer_key, MIN(created_at) FROM results WHERE reused=0 AND answer_key IS NOT NULL GROUP BY answer_key"
+        )
+    }
+
+    def _first_judged_fast(res) -> str | None:
+        if res is None or res["verdict"] == verdicts.NOT_ASSESSED:
+            return None
+        key = res["answer_key"]
+        first = (first_by_key.get(key) if key else None) or res["created_at"]
+        return dt.datetime.fromtimestamp(first, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
+
+    # Pull header & row styles from the first batch's format source and register them in the target workbook
     first_rows = list(store.rows(first_batch["batch_id"]))
     src_path, src_kind = formats.source_for(settings, first_batch, first_rows)
     src_wb = load_workbook(src_path)
     src_ws = src_wb.worksheets[0]
     sheet_title = src_ws.title
-    header_styles = [copy(src_ws.cell(1, c)._style) for c in range(1, width + 1)]
-    row_styles = [copy(src_ws.cell(first_rows[0]["row_no"], c)._style) for c in range(1, width + 1)]
     col_widths = {c: src_ws.column_dimensions[get_column_letter(c)].width for c in range(1, width + 1)}
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = sheet_title
+    header_styles = [_import_style(src_ws.cell(1, c), ws) for c in range(1, width + 1)]
+    row_styles = [_import_style(src_ws.cell(first_rows[0]["row_no"], c), ws) for c in range(1, width + 1)]
     added_header_style = copy(header_styles[-1])
     plain_style = copy(row_styles[0])
     wrap_style = copy(row_styles[min(columns.get("text", 0), width - 1)])
     src_wb.close()
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = sheet_title
     for c, name in enumerate(header, start=1):
         cell = ws.cell(1, c, name)
         cell._style = copy(header_styles[c - 1])
@@ -196,7 +228,7 @@ def _build_merged_client_xlsx(store: Store, settings: Settings, entries: list[di
             cell._style = copy(row_styles[c - 1])
         roles = roles_by_model.get((res["model"], res["model_digest"])) if res is not None else None
         row_values = client.values(
-            row, res, language, roles, client._first_judged(store, res), entry["healer_ran"], entry["columns"]
+            row, res, language, roles, _first_judged_fast(res), entry["healer_ran"], entry["columns"]
         )
         for offset, name in enumerate(client.COLUMNS):
             client._put(ws, idx, start_col + offset, row_values[name],
