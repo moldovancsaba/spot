@@ -30,8 +30,8 @@ struct SpotLiveProcessStripView: View {
                         tint: SpotFormat.stateTint(service.stateLabel)
                     )
                     compactMetric(
-                        title: "Processed",
-                        value: SpotFormat.int(job.processed),
+                        title: job.isRejudging ? "Live version" : "Processed",
+                        value: SpotFormat.int(job.displayProcessed),
                         detail: "of \(SpotFormat.int(job.totalRows))",
                         tint: .primary
                     )

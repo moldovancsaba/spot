@@ -98,7 +98,7 @@ struct SpotWorkspaceView: View {
     }
 
     private func badgeProgress(_ job: SpotJob) -> String {
-        var text = "\(SpotFormat.percent(job.progressPercent)) · \(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows)) rows"
+        var text = "\(SpotFormat.percent(job.progressPercent)) · \(SpotFormat.int(job.displayProcessed)) of \(SpotFormat.int(job.totalRows)) rows"
         if let version = job.liveVersion {
             text += " · \(SpotFormat.shortVersion(version))"
             if let older = job.olderRows, older > 0 { text += " · \(SpotFormat.int(older)) on older versions" }
@@ -232,7 +232,7 @@ struct SpotWorkspaceView: View {
     private var jobPicker: some View {
         Picker("Job", selection: Binding(get: { service.selectedJobID }, set: { service.selectJob($0) })) {
             ForEach(service.pickerJobs) { job in
-                Text("\(job.name) · \(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows))").tag(job.id)
+                Text("\(job.name) · \(SpotFormat.int(job.displayProcessed)) of \(SpotFormat.int(job.totalRows))").tag(job.id)
             }
         }
     }
@@ -243,20 +243,25 @@ struct SpotWorkspaceView: View {
 
             LazyVGrid(columns: missionMetricColumns, alignment: .leading, spacing: 14) {
                 metricCard("RUN STATE", service.stateLabel, stateSubline, icon: "gauge.with.needle",
-                           series: history?.progress ?? [], tint: SpotFormat.stateTint(service.stateLabel))
-                metricCard("PROCESSED ROWS", SpotFormat.int(job?.processed), processedRowsSubline,
-                           icon: "list.bullet.clipboard", series: history?.processed ?? [])
+                           series: (job?.isRejudging == true) ? [] : (history?.progress ?? []),
+                           tint: SpotFormat.stateTint(service.stateLabel))
+                metricCard(job?.isRejudging == true ? "LIVE VERSION ROWS" : "PROCESSED ROWS",
+                           SpotFormat.int(job?.displayProcessed), processedRowsSubline,
+                           icon: "list.bullet.clipboard",
+                           series: (job?.isRejudging == true) ? [] : (history?.processed ?? []))
                 metricCard("TOTAL ROWS", SpotFormat.int(job?.totalRows), totalRowsSubline,
                            icon: "square.stack.3d.up", series: [])
-                metricCard("ROW PROGRESS", SpotFormat.percent(job?.progressPercent), SpotFormat.eta(job?.etaSeconds),
-                           icon: "chart.line.uptrend.xyaxis", series: history?.progress ?? [])
+                metricCard("ROW PROGRESS", SpotFormat.percent(job?.progressPercent), rowProgressSubline,
+                           icon: "chart.line.uptrend.xyaxis",
+                           series: (job?.isRejudging == true) ? [] : (history?.progress ?? []))
                 metricCard("BATCH RECORDS", SpotFormat.int(job?.partsTotal), batchRecordsSubline,
                            icon: "tray.full", series: [])
-                metricCard("DELIVERED BATCHES", SpotFormat.int(job?.partsDelivered), deliveredSubline,
+                metricCard("DELIVERED BATCHES", SpotFormat.int(job?.displayDeliveredBatches), deliveredSubline,
                            icon: "checklist", series: [],
                            tint: (job?.partsProblem ?? 0) > 0 ? .orange : .primary)
                 metricCard("ROWS TO JUDGE", SpotFormat.int(job?.workLeft ?? job?.remaining), rowsToJudgeSubline,
-                           icon: "hourglass.bottomhalf.filled", series: history?.remaining ?? [])
+                           icon: "hourglass.bottomhalf.filled",
+                           series: (job?.isRejudging == true) ? [] : (history?.remaining ?? []))
                 metricCard("AVERAGE SECONDS PER ROW", SpotFormat.seconds(job?.secondsPerRow),
                            SpotFormat.delta(current: history?.secondsPerRow.last, baseline: job?.secondsPerRow,
                                             against: "latest 10 min vs job average"),
@@ -599,10 +604,29 @@ struct SpotWorkspaceView: View {
     }
 
     private var processedRowsSubline: String {
+        if let job, job.isRejudging {
+            let ver = job.liveVersion.map(SpotFormat.shortVersion) ?? "live version"
+            var parts = ["On \(ver)"]
+            if let batch = service.currentBatch, job.parts.contains(where: { $0.batchID == batch.batchID }) {
+                parts.append("batch in work: \(batch.done)/\(batch.total)")
+            }
+            if let older = job.olderRows, older > 0 {
+                parts.append("\(SpotFormat.int(older)) on older version")
+            }
+            return parts.joined(separator: " · ")
+        }
         if let batch = service.currentBatch, job?.parts.contains(where: { $0.batchID == batch.batchID }) == true {
             return "Batch in work: \(batch.done)/\(batch.total) rows"
         }
         return "Rows with a saved decision"
+    }
+
+    private var rowProgressSubline: String {
+        let eta = SpotFormat.eta(job?.etaSeconds)
+        if let job, job.isRejudging, let ver = job.liveVersion {
+            return "On \(SpotFormat.shortVersion(ver)) · \(eta)"
+        }
+        return eta
     }
 
     private var totalRowsSubline: String {
@@ -629,11 +653,18 @@ struct SpotWorkspaceView: View {
         if let waiting = job.partsHeldForRelease, waiting > 0 {
             return "\(waiting) held until \(languageName(job.language)) is released (expected)"
         }
+        if job.isRejudging {
+            let ver = job.liveVersion.map(SpotFormat.shortVersion) ?? "live"
+            return "Done on \(ver) · \(job.partsDelivered) ever delivered"
+        }
         return "None held or stopped"
     }
 
     private var rowsToJudgeSubline: String {
         guard let job else { return "" }
+        if job.isRejudging, let ver = job.liveVersion {
+            return "Remaining to finish on \(SpotFormat.shortVersion(ver))"
+        }
         return (job.olderRows ?? 0) > 0 ? "Not yet checked, or judged again with the live version" : "Rows not yet checked"
     }
 
@@ -653,7 +684,7 @@ struct SpotWorkspaceView: View {
 
     private var segmentSubline: String {
         guard let job else { return "No queued batches" }
-        return "\(job.partsDelivered) delivered · \(job.partsRunning) in work · \(job.partsQueued) queued"
+        return "\(job.displayDeliveredBatches) delivered · \(job.partsRunning) in work · \(job.partsQueued) queued"
             + ((job.partsHeldForRelease ?? 0) > 0 ? " · \(job.partsHeldForRelease ?? 0) held until released" : "")
     }
 

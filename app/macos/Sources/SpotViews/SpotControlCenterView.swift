@@ -49,8 +49,8 @@ struct SpotControlCenterView: View {
                     Text("Run State: \(service.stateLabel)")
                     if let job = service.activeJob {
                         Text("Job: \(job.name)")
-                        Text("Progress: \(SpotFormat.int(job.processed)) of \(SpotFormat.int(job.totalRows)) rows (\(SpotFormat.percent(job.progressPercent)))")
-                        Text("Batches: \(job.partsDelivered) delivered, \(job.partsRunning) in work, \(job.partsQueued) queued, \(job.partsHeldForRelease ?? 0) held until released, \(job.partsProblem) held for a fault or stopped")
+                        Text("Progress: \(SpotFormat.int(job.displayProcessed)) of \(SpotFormat.int(job.totalRows)) rows (\(SpotFormat.percent(job.progressPercent)))")
+                        Text("Batches: \(job.displayDeliveredBatches) delivered, \(job.partsRunning) in work, \(job.partsQueued) queued, \(job.partsHeldForRelease ?? 0) held until released, \(job.partsProblem) held for a fault or stopped")
                         Text((job.hasTheirCategories ? "Disputed: \(SpotFormat.int(job.counts.verdict("dispute"))) · " : "No categories from the sender · ")
                              + "SPOT not sure: \(SpotFormat.int(job.counts.unsure))")
                     }

@@ -217,7 +217,14 @@ struct SpotJob: Decodable, Identifiable {
         case etaSeconds = "eta_seconds"
     }
 
-    var progressPercent: Double { totalRows > 0 ? 100 * Double(processed) / Double(totalRows) : 0 }
+    /// True while the job is actively re-judging rows that only have an older prompt version.
+    var isRejudging: Bool { (olderRows ?? 0) > 0 && (workLeft ?? 0) > 0 }
+    /// Rows finished for the current pass: live-version rows while re-judging, otherwise all processed rows.
+    var displayProcessed: Int { isRejudging ? (liveRows ?? processed) : processed }
+    var progressPercent: Double { totalRows > 0 ? 100 * Double(displayProcessed) / Double(totalRows) : 0 }
+    /// Batches whose current status is delivered (so delivered + in work + queued + held == partsTotal).
+    var partsDoneCurrent: Int { parts.filter { $0.outcome == "delivered" }.count }
+    var displayDeliveredBatches: Int { isRejudging ? partsDoneCurrent : partsDelivered }
     var isClientWork: Bool { (kind ?? "client") == "client" }
     /// False when the sheet had no categories from the sender: nothing to agree with or dispute.
     var hasTheirCategories: Bool { flaggedRows > 0 }

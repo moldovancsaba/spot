@@ -5,6 +5,10 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2026-12-29 Europe/Budapest - Antigravity (macOS app 0.6.12: coherent live-version progress & batch counts during re-judges)
+
+- **macOS app `0.6.12` (build 16):** fixed contradictory re-judge dashboard counters (`SpotModels.swift`, `SpotWorkspaceView.swift`, `SpotLiveProcessStripView.swift`, `SpotControlCenterView.swift`) so when a job is re-judging on a newer version (e.g. German `p7 → p8`), `LIVE VERSION ROWS`, `ROW PROGRESS`, `DELIVERED BATCHES`, `SEGMENT QUEUE`, the job picker, live strip, and Control Center all track the live version (`35,057 / 62,024` = `56.5%` matching `26,967` rows left & `64 + 1 + 60 = 125` batches) instead of mixing old `p7` totals (`99.22%` / `124 delivered`) with `p8` remaining work. Built, installed to `/Applications/spot.app` (archived `0.6.11`), and relaunched with zero worker interruption.
+
 ## 2026-12-27 Europe/Budapest - Antigravity (Hungarian hu11 100% complete, owner-released & full 12,739-row delivery packaged; packages.py style fix; German running full speed)
 
 - **Hungarian `hu11` (`p8-hu11-ad160feccc90`) 100% complete (`12,739 / 12,739` rows, `26/26` groups, `0` failed):**
