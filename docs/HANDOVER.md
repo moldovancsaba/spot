@@ -5,6 +5,15 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2027-01-01 Europe/Budapest - Antigravity (German p8/12288 100% complete & full 62,024-row released delivery package built; 6 remaining baseline languages running round-robin)
+
+- **German (`de-c2b7ed1825`, `p8-9d82fdda60fd` at `12,288`) 100% complete (`125 / 125` groups, `62,023 / 62,024` judged):**
+  - Final stats across `62,010` assessed rows (`+ 13` blank source rows + `1` persistent 68-char cut-off row in `de_flagged_pos32001-32500` `row_no=12`): `13,964` antisemitic (`22.5%`: `9,871` Anti-Israel, `1,402` Classical Antisemitism, `1,337` Conspiracy Theories, `1,163` Holocaust Denial, `106` Latent Antisemitism, `85` Anti-Judaism), `48,046` Not Antisemitic (`77.5%`), `2,734` unsure (`4.4%`), `61,372 / 62,010` (`98.97%`) verbatim quotes found.
+  - All 5 other cut-off rows and both early-stopped groups (`pos24501-25000`, `pos26001-26500`) were caught and recovered automatically during the 4-hour watch.
+- **Full German released delivery package ready to send (`journal #341`):**
+  - Built in `37 s` and independently verified at `spot_box/check/client/de_full-2025_2027-01-01/`: `spot_german_full-2025-categorised_2027-01-01.xlsx` (`36.97 MB`, SHA-256 `e4635d4120bf4be08393c6f6b43a3fb3eb3a4d543253f2f91fa03ec701cdd786`, `12/12` checks PASS, `1,984,768/1,984,768` added cells non-empty, `0` model/runtime names), matching `.evidence.pdf`, and covering `.docx` delivery letter.
+- **Remaining 6 baseline languages now active in round-robin:** `ar2` (`9,971` rows, first group already underway), `en2` (`13,029`), `es2` (`722`), `ro2` (`1,844`), `ru2` (`4,540`), `fr2` (`83,852`). `checker doctor` **`13/13` green** (`checker-20270101-004506.sqlite3` `610.3 MB` saved at `00:45`, `01:00` reboot clean).
+
 ## 2026-12-29 Europe/Budapest - Antigravity (macOS app 0.6.12: coherent live-version progress & batch counts during re-judges)
 
 - **macOS app `0.6.12` (build 16):** fixed contradictory re-judge dashboard counters (`SpotModels.swift`, `SpotWorkspaceView.swift`, `SpotLiveProcessStripView.swift`, `SpotControlCenterView.swift`) so when a job is re-judging on a newer version (e.g. German `p7 → p8`), `LIVE VERSION ROWS`, `ROW PROGRESS`, `DELIVERED BATCHES`, `SEGMENT QUEUE`, the job picker, live strip, and Control Center all track the live version (`35,057 / 62,024` = `56.5%` matching `26,967` rows left & `64 + 1 + 60 = 125` batches) instead of mixing old `p7` totals (`99.22%` / `124 delivered`) with `p8` remaining work. Built, installed to `/Applications/spot.app` (archived `0.6.11`), and relaunched with zero worker interruption.

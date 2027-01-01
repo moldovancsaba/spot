@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — Hungarian `hu11` released & full 12,739-row 2025 delivery built + 8-language baseline & macOS UI (2026-12-14..27)
+## Unreleased — Hungarian `hu11` & German `p8` full 2025 deliveries complete + 8-language baseline & macOS UI (2026-12-14..2027-01-01)
+
+- **German (`de-c2b7ed1825`, `p8-9d82fdda60fd` at `12,288`) 100% complete & full 62,024-row released delivery package built (`journal #341`, 2027-01-01):**
+  - Completed all **125 / 125** German groups (`62,023 / 62,024` rows uniformly judged by `p8-9d82fdda60fd` at `num_ctx=12288`; `13` blank source rows + `1` persistent 68-char cut-off row in `pos32001-32500` `row_no=12` = `14` `not_assessed`).
+  - Final stats across `62,010` assessed rows: **`13,964` antisemitic (`22.5%`)** (`9,871` Anti-Israel, `1,402` Classical Antisemitism, `1,337` Conspiracy Theories, `1,163` Holocaust Denial, `106` Latent Antisemitism, `85` Anti-Judaism), **`48,046` Not Antisemitic (`77.5%`)**, `2,734` unsure (`4.4%`), and **`61,372 / 62,010` (`98.97%`)** verbatim quotes found.
+  - Built and independently verified full released delivery package `spot_box/check/client/de_full-2025_2027-01-01/` (`journal #341`, built in `37 s`): `spot_german_full-2025-categorised_2027-01-01.xlsx` (`36.97 MB`, SHA-256 `e4635d4120bf4be0…`, `12/12` checks PASS, `1,984,768/1,984,768` added cells non-empty, `0` forbidden model/runtime names), matching `.evidence.pdf`, and covering `.docx` delivery letter.
+  - Remaining 6 baseline languages (`ar`, `en`, `es`, `ro`, `ru`, `fr` — `231` rounds / `113,958` rows) rolled straight into round-robin automatically with `checker doctor` **`13/13` green**.
 
 - **macOS app 0.6.12 (build 16) — coherent live-version progress & batch counters during re-judges (`app/macos/Sources/SpotModels.swift`, `SpotWorkspaceView.swift`, `SpotLiveProcessStripView.swift`, `SpotControlCenterView.swift`, 2026-12-29):**
   - When a job is re-judging rows on a newer live version (`olderRows > 0 && workLeft > 0`), `LIVE VERSION ROWS`, `ROW PROGRESS`, `DELIVERED BATCHES`, `SEGMENT QUEUE`, the job picker, top runtime badge, live strip, and Control Center now track the **live version** (`displayProcessed` + `displayDeliveredBatches` so `delivered + in work + queued == total` and `progress%` matches `ETA` and `ROWS TO JUDGE`), while noting older-version counts in the subline and suppressing flat historical `0.0%` sparklines.
