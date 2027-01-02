@@ -5,6 +5,21 @@ Historical note:
 - older entries intentionally preserve the browser-phase and `app/spot-app` wording that was true when those entries were written
 - current operator and startup guidance lives in [`README.md`](/Users/Shared/Projects/spot/README.md), [`READMEDEV.md`](/Users/Shared/Projects/spot/READMEDEV.md), and [`docs/LOCAL_APPLIANCE_RUNBOOK.md`](/Users/Shared/Projects/spot/docs/LOCAL_APPLIANCE_RUNBOOK.md)
 
+## 2027-01-01 Europe/Budapest - Claude (Needs you: alarm when nothing can run because of pauses)
+
+- **Why:** from 15 Dec 14:45 to 25 Dec 12:41 nothing was judged. Hungarian had finished, German stayed paused ("German stays paused until Hungarian finishes", journal 172), and the other open rounds were held too. Needs you listed "German is paused" as a normal decision, but nothing said that the worker had no work it was allowed to do.
+- **What:** `checker/home.py` has `idle_behind_pauses()`: work is left, nothing is globally paused, but no open round may run because of language or job pauses. Needs you then shows a red (act) item at the top: "Nothing is being judged: all open work waits behind a pause", with the rows left per language, when the last row was judged, and what holds the work. When one pause is to blame it offers a one-click resume for it, otherwise Open Control. Each pause keeps its own line.
+- **Checks:** 4 new tests in `GoldfishHomeTests` (243/243 pass). On live it stays silent (6 rounds can run). On a copy of the live database with every open language paused it fires: 102,465 rows, Open Control.
+- **Install:** live at once; the app runs a fresh `checker snapshot` on every refresh, so neither the worker nor the app was restarted. Backup: `runs/_archive/before-idle-alert-20270101/`. Training log 346. Not committed.
+
+## 2027-01-02 Europe/Budapest - Antigravity (5 of 8 languages complete: RO 1,844 & RU 4,540 baseline packages built & verified; AR/EN/FR running cleanly)
+
+- **Romanian (`ro2`) & Russian (`ru2`) 100% complete and packaged (`held · not released` pending client check):**
+  - **Romanian (`ro-124a5d87c3`, `journal #345`):** `1,844 / 1,844` (`0` failed, `503` AS / `1,341` NA, `97.5%` quotes, `1.8%` unsure) → `spot_box/check/client/ro_baseline-2025_2027-01-01/` (`12/12` PASS).
+  - **Russian (`ru-2389e6cf4b`, `journal #349`):** `4,540 / 4,540` (`0` failed, `2,905` AS / `1,635` NA, `96.4%` quotes, `1.1%` unsure) → `spot_box/check/client/ru_baseline-2025_2027-01-02/` (`12/12` PASS).
+  - **Spanish (`es-2bc407dcc6`):** `722 / 722` (`0` failed) completed; `build_package` caught `8` rows echoing a `jázaros` sentence from `es.language.txt`, awaiting owner go-ahead for `es3`.
+- **Remaining 3 active languages (`ar`, `en`, `fr`, `checker doctor` 13/13 OK):** `ar` `9/20` (`~38.9 h`), `en` `9/27` (`~52.2 h`; recovered `pos07501-08000` `r2` `400` rows), `fr` `9/168` (`~223 h`).
+
 ## 2027-01-01 Europe/Budapest - Antigravity (German p8/12288 100% complete & full 62,024-row released delivery package built; 6 remaining baseline languages running round-robin)
 
 - **German (`de-c2b7ed1825`, `p8-9d82fdda60fd` at `12,288`) 100% complete (`125 / 125` groups, `62,023 / 62,024` judged):**

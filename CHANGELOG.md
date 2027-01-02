@@ -2,6 +2,13 @@
 
 ## Unreleased — Hungarian `hu11` & German `p8` full 2025 deliveries complete + 8-language baseline & macOS UI (2026-12-14..2027-01-01)
 
+- **Needs you: alarm when nothing can run because of pauses (`checker/home.py`, journal 346, 2027-01-01, Claude):** new red item "Nothing is being judged: all open work waits behind a pause" when work is left but every open round waits behind a language or job pause (15-25 Dec 2026: German stayed paused after Hungarian finished, and ten days passed with nothing judged). Shows rows left, when the last row was judged, what holds it, and a one-click resume when one pause is to blame. 4 new tests, 243/243 pass; live at once, no restart.
+
+- **Romanian (`ro2`, `1,844` rows) & Russian (`ru2`, `4,540` rows) full 2025 baselines 100% complete & packaged (`journals #345, #349`, 2027-01-01..02):**
+  - **Romanian (`ro-124a5d87c3`, `p8-ro2-368cc9c3c9ec`):** `1,844 / 1,844` (`0` failed, `503` AS / `1,341` NA, `97.5%` quotes, `1.8%` unsure); verified `experts-check` baseline package built at `spot_box/check/client/ro_baseline-2025_2027-01-01/` (`journal #345`, `12/12` PASS).
+  - **Russian (`ru-2389e6cf4b`, `p8-ru2-5dab43c12c27`):** `4,540 / 4,540` (`0` failed, `2,905` AS / `1,635` NA, `96.4%` quotes, `1.1%` unsure); verified `experts-check` baseline package built at `spot_box/check/client/ru_baseline-2025_2027-01-02/` (`journal #349`, `12/12` PASS).
+  - **Spanish (`es-2bc407dcc6`, `p8-es2-af905392fef1`):** `722 / 722` (`0` failed, `463` AS / `259` NA, `97.4%` quotes, `3.0%` unsure); packaging held by copied-instructions safeguard on `8` rows (`es-20261226-51a360a83d` rows `290–341` echoing a 26-word `jázaros` sentence from `es.language.txt`), awaiting owner go-ahead for `es3`.
+
 - **German (`de-c2b7ed1825`, `p8-9d82fdda60fd` at `12,288`) 100% complete & full 62,024-row released delivery package built (`journal #341`, 2027-01-01):**
   - Completed all **125 / 125** German groups (`62,023 / 62,024` rows uniformly judged by `p8-9d82fdda60fd` at `num_ctx=12288`; `13` blank source rows + `1` persistent 68-char cut-off row in `pos32001-32500` `row_no=12` = `14` `not_assessed`).
   - Final stats across `62,010` assessed rows: **`13,964` antisemitic (`22.5%`)** (`9,871` Anti-Israel, `1,402` Classical Antisemitism, `1,337` Conspiracy Theories, `1,163` Holocaust Denial, `106` Latent Antisemitism, `85` Anti-Judaism), **`48,046` Not Antisemitic (`77.5%`)**, `2,734` unsure (`4.4%`), and **`61,372 / 62,010` (`98.97%`)** verbatim quotes found.
